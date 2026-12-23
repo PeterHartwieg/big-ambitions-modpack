@@ -131,6 +131,20 @@ A postfix on `UI.MainMenu.CustomGameOptionsHandler.Start` takes the preset the g
 
 Source: the series-2 campaign's recommended settings (Peter, 20 October), as the release plan lists them. The prefill is on by default, as the release plan asks, so anyone with HART. Mod Pack installed opens Custom with $0 starting money and these values, the indebted start on or not; the toggle switches it off. The slider limits live in the game's scene, not in code, so whether 2.0 urgent fees and 0.1 export fit the sliders is unverified; Episode 1's settings screen showed the urgent fees at 200%.
 
+## Comparing in the game
+
+The Mods page shows, under the button, how the current values compare with the ones the button would write. `Core/Gameplay/SeriesCheck.cs` compares and words it; `SeriesSettingsButton.Compare` reads the values. It uses the same list and the same lookup as the button, so on RLO 1.0 it expects the eight `offence_*` toggles and leaves `factory_diplomas` out. It never writes.
+
+- A stored value counts the way the game's option control reads it: any non-zero toggle is on, a slider stops at its ends, a dropdown index outside the list is the default. An option never stored counts as its mod's default.
+- "Not found" means the button would skip it: the mod isn't loaded, or the option is gone, has another type or another range.
+- The page names up to four differing options per mod by their label. `Player.log` lists every one by ID with both values, at startup and after "Check again".
+- A difference is not an error. You can change any setting after pressing the button.
+- The values are the stored ones. A mod that reads its options only at start uses them after a restart.
+
+The number of lines depends on the mods in the table, not on the values. Pressing the button therefore changes the text on the open page without registering a page again. The check runs with the pack check, shortly after the Mods page opens (the game then calls every toggle's callback, including ours), after the button and after one of the pack's own toggles.
+
+The reminder uses the same comparison. It shows once per pack version while at least one value differs. If everything matches, the pack counts that version as reminded, so later changes you make on purpose don't bring it up. If the only problem is a missing mod, it waits for a launch that has the mod.
+
 ## Comparing with the series PC
 
 `tools/export-series-settings.ps1` runs on Windows with the game closed. It reads `HKCU\Software\Hovgaard Games\Big Ambitions` (Unity's PlayerPrefs; each value name is the key, `_h` and a djb2-xor hash of the key, which the script checks), matches every row of the table above by option ID, and writes JSON with the stored value per mod ID and whether it matches. `-All` adds every other mod option key. It changes nothing. Run:

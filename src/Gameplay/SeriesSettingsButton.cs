@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BigAmbitions.Mods;
 using HardModePatch.Core;
+using Localizor;
 using UI.Notification;
 
 namespace HardModePatch
@@ -102,6 +103,49 @@ namespace HardModePatch
             return lines;
         }
 
+        // The player's current values against the ones the button would write. Reads only. stored(key, default) reads
+        // PlayerPrefs in the game; the offline SettingsCheck passes its own store.
+        internal static SeriesReport Compare(Func<string, int, int> stored)
+        {
+            var registered = Registered();
+            var foundList = registered.Select(r => r.Found).ToList();
+            return SeriesCheck.Compare(RloLine.SeriesOptions(foundList, DiplomasOff()), foundList, found =>
+            {
+                int fallback = Default(OptionOf(registered, found));
+                return SeriesCheck.Effective(found, stored(SeriesSettings.PrefKey(found.ModId, found.Id), fallback), fallback);
+            });
+        }
+
+        internal static SeriesReport Compare() { return Compare(UnityEngine.PlayerPrefs.GetInt); }
+
+        // The report as Mods page lines, with the option names the player sees on the page.
+        internal static List<string> Lines(SeriesReport report)
+        {
+            var registered = Registered();
+            return SeriesCheck.Lines(report, found =>
+            {
+                var option = OptionOf(registered, found);
+                return option == null ? null : Localized(option.Label);
+            }, (found, index) =>
+            {
+                var dropdown = OptionOf(registered, found) as DropdownOption;
+                if (dropdown == null || index < 0 || index >= dropdown.ChoiceKeys.Length) return null;
+                // Plain choices ("7", "Vanilla") aren't keys.
+                return Localized(dropdown.ChoiceKeys[index]) ?? dropdown.ChoiceKeys[index];
+            });
+        }
+
+        static ModOption OptionOf(List<Live> registered, FoundOption found)
+        {
+            return registered.Where(r => r.Found.ModId == found.ModId && r.Found.Id == found.Id).Select(r => r.Option).FirstOrDefault();
+        }
+
+        static string Localized(string key)
+        {
+            try { return LocalizorManager.IsLocalizedKey(key) ? key.GetLocalization() : null; }
+            catch (Exception) { return null; }
+        }
+
         static bool DiplomasOff()
         {
             var rlo = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == SeriesSettings.Rlo);
@@ -195,6 +239,7 @@ namespace HardModePatch
             // Mods page shows the new values once it is opened again.
             Log.Info("Series settings: " + changed + " changed, " + same + " already set, " + skipped.Count + " skipped"
                 + (skipped.Count > 0 ? " (" + string.Join(", ", skipped.ToArray()) + ")" : "") + ". Restart the game to use them.");
+            HARTModPack.PackRunner.RequestSeriesCheck();
             Notice(skipped.Count > 0 ? PartialKey : NoticeKey);
         }
 

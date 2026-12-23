@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using HardModePatch.Core;
 
 namespace HARTModPack.Core
 {
@@ -22,9 +23,12 @@ namespace HARTModPack.Core
             return "HART. Mod Pack turned on " + count + (count == 1 ? " mod" : " mods") + ". Restart the game to load " + (count == 1 ? "it." : "them.");
         }
 
-        public static string SettingsReminder()
+        // series: null when the settings couldn't be compared.
+        public static string SettingsReminder(SeriesReport series = null)
         {
-            return "HART. Mod Pack: apply the series settings once from Settings > Mods > " + Pack.SettingsModTitle + " > " + Pack.SettingsButton + ", then restart.";
+            string lead = series == null || series.Different == 0 ? "HART. Mod Pack: apply the series settings once from "
+                : "HART. Mod Pack: " + series.Different + " of " + series.Rows.Count + " series settings " + (series.Different == 1 ? "differs" : "differ") + " from the series. Apply them once from ";
+            return lead + "Settings > Mods > " + Pack.SettingsModTitle + " > " + Pack.SettingsButton + ", then restart.";
         }
 
         public static string Line(MemberStatus s)

@@ -17,6 +17,7 @@ namespace HARTModPack
         const float LoadWaitSeconds = 10f;   // fallback when the game's "mods loaded" event doesn't arrive
         const float SettleSeconds = 2f;
         const float SteamTimeoutSeconds = 120f;
+        const float SeriesCheckDelaySeconds = 0.3f; // one check for a page's worth of option callbacks
 
         static PackRunner instance;
         static bool modsLoaded;
@@ -26,6 +27,8 @@ namespace HARTModPack
         static bool legacyNoticeShown;
         bool legacyPageRefreshed;
         bool running;
+        float seriesCheckIn = -1f;           // seconds until the requested series check; negative when none is
+        HardModePatch.Core.SeriesReport series; // from the last scan; null when it couldn't be read
         SteamState steam = SteamState.NotConnected;
         List<SubscribedItem> subscribed;
         readonly HashSet<ulong> turnedOn = new HashSet<ulong>();
@@ -34,7 +37,13 @@ namespace HARTModPack
         {
             // AssemblyLoad may arrive off the Unity thread. Gameplay is stopped synchronously there;
             // all page/notification work waits for this main-thread update.
-            if (!HardModePatch.GameplayFeatures.Blocked) return;
+            if (!HardModePatch.GameplayFeatures.Blocked)
+            {
+                if (seriesCheckIn < 0f) return;
+                seriesCheckIn -= Time.unscaledDeltaTime;
+                if (seriesCheckIn < 0f) StatusPage.ShowSeries(ReadSeries(false));
+                return;
+            }
             if (!legacyPageRefreshed)
             {
                 legacyPageRefreshed = true;
@@ -66,6 +75,13 @@ namespace HARTModPack
         {
             if (instance == null || instance.running) return;
             instance.StartCoroutine(instance.Run(false));
+        }
+
+        // Compares the series settings again shortly after a change: the Mods page opened, one of the pack's own toggles
+        // was used or the series button ran. Main thread only.
+        public static void RequestSeriesCheck()
+        {
+            if (instance != null) instance.seriesCheckIn = SeriesCheckDelaySeconds;
         }
 
         // The first call after this mod loads is the end of the Initialization scope, this mod's own.
@@ -154,13 +170,34 @@ namespace HARTModPack
                 var statuses = StatusEvaluator.Evaluate(snapshot);
                 var lines = statuses.Select(Texts.Line).ToList();
                 if (log) foreach (string line in lines) Log.Info(line);
-                StatusPage.Show(Texts.Summary(statuses, steam), lines, StatusEvaluator.ExcludedOn(snapshot).Select(Texts.ExcludedLine).ToList());
+                StatusPage.Show(Texts.Summary(statuses, steam), lines, StatusEvaluator.ExcludedOn(snapshot).Select(Texts.ExcludedLine).ToList(), ReadSeries(log));
                 return statuses;
             }
             catch (Exception ex)
             {
                 Log.Error("Pack check failed: " + ex);
                 return null;
+            }
+        }
+
+        // The series lines for the Mods page; none while the gameplay is paused or when the options can't be read.
+        // A failure here never stops the member check.
+        List<string> ReadSeries(bool log)
+        {
+            series = null;
+            if (!HardModePatch.GameplayFeatures.Active) return new List<string>();
+            try
+            {
+                var report = HardModePatch.SeriesSettingsButton.Compare();
+                var lines = HardModePatch.SeriesSettingsButton.Lines(report);
+                if (log) foreach (string line in HardModePatch.Core.SeriesCheck.LogLines(report)) Log.Info(line);
+                series = report;
+                return lines;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Couldn't compare the series settings: " + ex.Message);
+                return new List<string>();
             }
         }
 
@@ -187,7 +224,8 @@ namespace HARTModPack
             }
             bool settingsModOn = HardModePatch.GameplayFeatures.Active;
             string reminded = UnityEngine.PlayerPrefs.HasKey(NoticePolicy.ReminderKey) ? UnityEngine.PlayerPrefs.GetString(NoticePolicy.ReminderKey) : null;
-            if (NoticePolicy.ShowReminder(reminded, settingsModOn, restartPending) && Show(Texts.SettingsReminder(), 15f, null))
+            var reminder = NoticePolicy.Reminder(reminded, settingsModOn, restartPending, series);
+            if (reminder == ReminderAction.Settle || (reminder == ReminderAction.Show && Show(Texts.SettingsReminder(series), 15f, null)))
             {
                 UnityEngine.PlayerPrefs.SetString(NoticePolicy.ReminderKey, Pack.Version);
                 UnityEngine.PlayerPrefs.Save();

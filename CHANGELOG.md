@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The Mods page shows whether your settings match the HART series: a summary under the Apply button and one line per mod with the options that differ and their current values. Player.log lists every one by ID.
+- The series settings reminder says how many settings differ. It no longer shows when they already match.
+- "Check again" updates the text on the open page without rebuilding every mod's options, unless the number of lines changes.
+
 ## 1.2.0 (13 November 2026)
 
 - The pack now works with Real Life Overhaul 1.0.x.
