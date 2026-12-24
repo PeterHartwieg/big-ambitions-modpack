@@ -50,6 +50,7 @@ namespace HardModePatch
         {
             options.AddSplitter().AddHeader("hardmode_series_header");
             options.AddButton(HARTModPack.Core.ButtonCaptions.ApplyLabelKey, SeriesSettingsButton.Apply);
+            HARTModPack.StatusPage.AppendSeriesTo(options);
             AddRule(options, Rules.SeriesPrefill);
             if (!CustomGamePrefill.Available) options.AddHeader("hardmode_series_prefill_unavailable");
             options.AddSplitter().AddHeader("hardmode_scenario_header");
@@ -88,6 +89,8 @@ namespace HardModePatch
         {
             options.AddToggle(rule.Id, rule.LabelKey, rule.Default, value =>
             {
+                // The game calls this for every toggle each time it builds the Mods page, so this also runs when the page opens.
+                HARTModPack.PackRunner.RequestSeriesCheck();
                 if (!GameplayFeatures.Active || rule.Enabled == value) return;
                 Log.Info(rule.Id + " turned " + (value ? "on" : "off") + ".");
                 try

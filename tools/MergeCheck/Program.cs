@@ -94,7 +94,22 @@ else
         page = entries["merge-check-pack"]!;
         controls = ((System.Collections.IEnumerable)page.GetType().GetProperty("Options")!.GetValue(page)!).Cast<object>().ToArray();
         Check(!controls.Any(o => o.GetType().Name == "ToggleOption"), "blocked page has no active gameplay controls");
+        // The reason line's key, as StatusPage sets it once the line is in the locale table.
+        string pausedKey = (string)T("HARTModPack.Core.LocaleFile").GetMethod("SeriesKey")!.Invoke(null, new object[] { 0 })!;
+        T("HARTModPack.StatusPage").GetField("currentSeriesKeys", Any)!.SetValue(null, new List<string> { pausedKey });
+        Call("HARTModPack.StatusPage", "RefreshGameplay");
+        page = entries["merge-check-pack"]!;
+        var labels = ((System.Collections.IEnumerable)page.GetType().GetProperty("Options")!.GetValue(page)!).Cast<object>().Select(o => (string?)o.GetType().GetProperty("Label")!.GetValue(o)).ToList();
+        Check(labels.IndexOf(pausedKey) == labels.IndexOf("hartmodpack_legacy_patch") + 1, "blocked page shows the paused series check under the legacy notice");
     }
+}
+if (args[3] != "pack-only")
+{
+    // The real line for the real legacy DLL. ReadSeries touches no Unity object, so an unconstructed runner will do.
+    var runner = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(T("HARTModPack.PackRunner"));
+    var paused = (List<string>)T("HARTModPack.PackRunner").GetMethod("ReadSeries", Any)!.Invoke(runner, new object[] { true })!;
+    Console.WriteLine("  " + string.Join(" | ", paused));
+    Check(paused.Count == 1 && paused[0] == "Series check paused: HardModePatch 0.5.0 manages these settings", "a loaded HardModePatch gives one line with its version instead of a comparison");
 }
 var selected = T("HardModePatch.Core.Rules").GetField("EquipmentUtilities")!.GetValue(null)!;
 var observed = (System.Collections.IDictionary)T("HardModePatch.CompanionGame").GetMethod("State", Any)!.Invoke(null, new[] { selected })!;

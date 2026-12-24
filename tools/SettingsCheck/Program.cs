@@ -78,6 +78,42 @@ foreach (var r in rows.Where(r => r.Owner == "HARTModPack"))
     Check(Line(r.Owner, r.Id) == "HART. Mod Pack " + r.Id + " -> m:3830000000:" + r.Id + " = " + r.Value, "HMP: " + r.Id + " = " + r.Value);
 Check(rows.Where(r => r.Owner == "RealLifeOverhaul").All(r => Line(r.Owner, r.Id).EndsWith("skipped, Real Life Overhaul isn't loaded or has no options")), "RLO not registered here: every RLO value is skipped and named, nothing guessed");
 
+// 2b. The comparison behind the series lines and the reminder, on the same real pages with a stand-in for PlayerPrefs.
+var prefs = new Dictionary<string, int>();
+Func<string, int, int> stored = (key, fallback) => prefs.TryGetValue(key, out var v) ? v : fallback;
+var button = P("SeriesSettingsButton");
+object Compare() => button.GetMethod("Compare", Any, null, new[] { typeof(Func<string, int, int>) }, null)!.Invoke(null, new object[] { stored })!;
+int Count(object report, string field) => (int)F(report, field);
+List<string> SeriesLines(object report) => (List<string>)button.GetMethod("Lines", Any)!.Invoke(null, new[] { report })!;
+void ApplyPreview()
+{
+    foreach (var line in (IEnumerable<string>)button.GetMethod("Preview")!.Invoke(null, null)!)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(line, " -> (m:.+) = (\\d+)$");
+        if (m.Success) prefs[m.Groups[1].Value] = int.Parse(m.Groups[2].Value);
+    }
+}
+int rloRows = rows.Count(r => r.Owner == "RealLifeOverhaul");
+var fresh = Compare();
+var freshLines = SeriesLines(fresh);
+foreach (var line in freshLines) Console.WriteLine("  " + line);
+Check(Count(fresh, "Unavailable") == rloRows && Count(fresh, "Different") == 6 && Count(fresh, "Set") == rows.Count - rloRows - 6,
+    "fresh install without RLO: the pack's six opt-in rules differ, the other mods' defaults match, RLO's values are not found");
+Check(freshLines.Count == 5 && freshLines[4] == "Real Life Overhaul: not loaded, or its options weren't found", "one summary and one line per mod, RLO named as not loaded");
+ApplyPreview();
+var applied = Compare();
+Check(Count(applied, "Different") == 0 && Count(applied, "Unavailable") == rloRows && SeriesLines(applied).Count == freshLines.Count,
+    "after the button's own writes nothing differs, and the page keeps its number of lines");
+prefs["m:Dynamic Rivals:event_frequency"] = 0;
+prefs["m:3830000000:office_it"] = 0;
+var changed = SeriesLines(Compare());
+foreach (var line in changed) Console.WriteLine("  " + line);
+Check(Count(Compare(), "Different") == 2 && changed.Any(l => l.StartsWith("Dynamic Rivals: 6 of 7 match. Different: ") && l.EndsWith("(Very Frequent, series Balanced)")),
+    "a changed Dynamic Rivals choice is reported with both choices' names");
+prefs["m:Dynamic Rivals:event_frequency"] = 99;
+Check(Count(Compare(), "Different") == 1, "a stored index outside the list counts as the default the game falls back to");
+prefs.Clear();
+
 var rlo = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[2]));
 if (rlo.GetType("RealLifeOverhaul.Careers.CourseDef", false) != null && Strings(Path.GetFullPath(args[2])).Contains("offence_red_light"))
 {
@@ -102,6 +138,14 @@ if (rlo.GetType("RealLifeOverhaul.Careers.CourseDef", false) != null && Strings(
     Check(!onRlo1.Any(l => l.StartsWith("HART. Mod Pack factory_diplomas")) && onRlo1.Contains((string)P("Core.RloLine").GetField("SeriesDiplomasOff")!.GetRawConstantValue()!),
         "RLO 1.0: the button leaves factory_diplomas alone and says it is off on RLO 1.0");
     Check(!onRlo1.Any(l => l.Contains(": skipped,")), "RLO 1.0 with its option set: nothing skipped, so no 'some options weren't found' notice");
+    int before = Count(Compare(), "Different");
+    ApplyPreview();
+    var allSet = Compare();
+    Console.WriteLine("  " + SeriesLines(allSet)[0]);
+    Check(before > 0 && Count(allSet, "Different") == 0 && Count(allSet, "Unavailable") == 0 && Count(allSet, "Set") == rows.Count + 6,
+        "RLO 1.0: every value the button writes reads back as matching, with factory_diplomas left out and the eight offence_* toggles in");
+    Check(SeriesLines(allSet).Count == freshLines.Count, "RLO 1.0 keeps the same number of lines");
+    prefs.Clear();
     Check(!onRlo1.Any(l => l.Contains("living_population") || l.Contains("ui_interface") || l.Contains("start_debt")), "RLO 1.0's new options are not written");
 }
 var drPage = entries["Dynamic Rivals"]!;
@@ -181,6 +225,25 @@ try
         "caption unload removes only its own owner");
 }
 finally { CaptionCall("Stop"); foreignCaptionOwner.UnpatchAll(foreignCaptionOwner.Id); }
+
+// 5. Growing rows: only headers on this pack's own page are touched, and unload removes the hook.
+var heights = patch.GetType("HARTModPack.OptionRowHeights", true)!;
+var headerHook = (MethodBase)heights.GetMethod("ResolveHook", Any)!.Invoke(null, null)!;
+Check(headerHook.DeclaringType!.FullName == "BigAmbitions.ModsInternal.ModOptionsHeaderControl", "native header row initializer resolves");
+var status = patch.GetType("HARTModPack.StatusPage", true)!;
+status.GetField("modId", Any)!.SetValue(null, "3830000000");
+status.GetMethod("RefreshGameplay", Any)!.Invoke(null, null);
+object FirstHeader(object page) => ((IEnumerable)page.GetType().GetProperty("Options")!.GetValue(page)!).Cast<object>().First(o => o.GetType().Name == "HeaderOption");
+bool Owns(object option) => (bool)status.GetMethod("Owns", Any)!.Invoke(null, new[] { option })!;
+var ownHeader = FirstHeader(entries["3830000000"]!);
+var sameLabel = Activator.CreateInstance(ownHeader.GetType(), ownHeader.GetType().GetProperty("Label")!.GetValue(ownHeader))!;
+Check(Owns(ownHeader) && !Owns(sameLabel) && !Owns(null!), "only headers on the pack's registered page grow; another mod's identical label doesn't");
+heights.GetMethod("AfterInitialize", Any)!.Invoke(null, new[] { null, sameLabel });
+Check(!(bool)heights.GetField("warned", Any)!.GetValue(null)!, "a foreign header returns before accessing the UI");
+heights.GetMethod("Start", Any)!.Invoke(null, null);
+Check(Harmony.GetPatchInfo(headerHook)!.Postfixes.Count(p => p.owner == "hartmodpack.ui.rowheights") == 1, "one row height postfix installs");
+heights.GetMethod("Stop", Any)!.Invoke(null, null);
+Check(Harmony.GetPatchInfo(headerHook)?.Owners.Contains("hartmodpack.ui.rowheights") != true, "row height unload removes its hook");
 Console.WriteLine($"ALL {checks} SETTINGS CHECKS PASSED (offline; RLO's live options page, the in-game button, PlayerPrefs and the custom game screen remain unverified)");
 return 0;
 

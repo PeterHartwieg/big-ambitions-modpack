@@ -1,0 +1,2 @@
+Rig proof for PeterHartwieg/big-ambitions-modpack#8 (head 1f2dbd4)
+In-game rig proof: recorded by the harness rig_test report of run md8-rig-modpack8.

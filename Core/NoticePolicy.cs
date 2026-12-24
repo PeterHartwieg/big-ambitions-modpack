@@ -1,5 +1,10 @@
+using HardModePatch.Core;
+
 namespace HARTModPack.Core
 {
+    // Settle: nothing to remind about, and remember that for this pack version.
+    public enum ReminderAction { None, Show, Settle }
+
     // When notices show. The game stores the remembered values in PlayerPrefs; this decides from them.
     public static class NoticePolicy
     {
@@ -20,6 +25,16 @@ namespace HARTModPack.Core
         public static bool ShowReminder(string reminded, bool settingsModOn, bool restartPending)
         {
             return !restartPending && settingsModOn && reminded != Pack.Version;
+        }
+
+        // A player whose settings already match isn't reminded, now or after changing some on purpose later. While part of
+        // the settings can't be found (a mod is missing) and the rest match, the button has nothing to do yet, so the
+        // reminder stays open for the launch that has the mod. series: null when the settings couldn't be compared.
+        public static ReminderAction Reminder(string reminded, bool settingsModOn, bool restartPending, SeriesReport series)
+        {
+            if (!ShowReminder(reminded, settingsModOn, restartPending)) return ReminderAction.None;
+            if (series == null || series.Different > 0) return ReminderAction.Show;
+            return series.Unavailable == 0 ? ReminderAction.Settle : ReminderAction.None;
         }
     }
 }

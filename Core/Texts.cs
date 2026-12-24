@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using HardModePatch.Core;
 
 namespace HARTModPack.Core
 {
@@ -17,14 +18,23 @@ namespace HARTModPack.Core
     {
         public const string LegacyPatchNotice = "HART. Mod Pack: HardModePatch.dll is loaded. The pack's gameplay features are paused to prevent duplicate rules. Unsubscribe from HART. Mod Pack Patch, remove its HardModePatch folder from ModsLocal if present, then restart the game. Apply the series settings in Settings > Mods > HART. Mod Pack.";
 
+        // version: HardModePatch's, or null when it doesn't say.
+        public static string SeriesPaused(string version)
+        {
+            return "Series check paused: HardModePatch" + (string.IsNullOrEmpty(version) ? "" : " " + version) + " manages these settings";
+        }
+
         public static string TurnedOn(int count)
         {
             return "HART. Mod Pack turned on " + count + (count == 1 ? " mod" : " mods") + ". Restart the game to load " + (count == 1 ? "it." : "them.");
         }
 
-        public static string SettingsReminder()
+        // series: null when the settings couldn't be compared.
+        public static string SettingsReminder(SeriesReport series = null)
         {
-            return "HART. Mod Pack: apply the series settings once from Settings > Mods > " + Pack.SettingsModTitle + " > " + Pack.SettingsButton + ", then restart.";
+            string lead = series == null || series.Different == 0 ? "HART. Mod Pack: apply the series settings once from "
+                : "HART. Mod Pack: " + series.Different + " of " + series.Rows.Count + " series settings " + (series.Different == 1 ? "differs" : "differ") + " from the series. Apply them once from ";
+            return lead + "Settings > Mods > " + Pack.SettingsModTitle + " > " + Pack.SettingsButton + ", then restart.";
         }
 
         public static string Line(MemberStatus s)

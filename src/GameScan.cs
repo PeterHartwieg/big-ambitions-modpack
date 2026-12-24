@@ -91,6 +91,19 @@ namespace HARTModPack
             return snapshot;
         }
 
+        // The loaded HardModePatch's version; null when it isn't loaded or doesn't say.
+        public static string LegacyPatchVersion()
+        {
+            try
+            {
+                var assembly = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => LegacyPatchGuard.IsLegacy(a.GetName().Name));
+                if (assembly == null) return null;
+                var info = (AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(assembly, typeof(AssemblyInformationalVersionAttribute));
+                return TestedVersions.Exposed(info == null ? null : info.InformationalVersion, assembly.GetName().Version);
+            }
+            catch (Exception) { return null; }
+        }
+
         // Mod IDs of the Workshop mods the game discovered this launch; all of them are subscribed.
         public static List<ulong> DiscoveredWorkshopIds()
         {

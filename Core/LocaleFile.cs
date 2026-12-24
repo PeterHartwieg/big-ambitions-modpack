@@ -8,19 +8,21 @@ namespace HARTModPack.Core
     public static class LocaleFile
     {
         public const string KeyPrefix = "hartmodpack_status_";
+        public const string SeriesKeyPrefix = "hartmodpack_series_";
 
         public static string Key(int index) { return KeyPrefix + index; }
 
-        public static string Build(IList<string> lines)
+        public static string SeriesKey(int index) { return SeriesKeyPrefix + index; }
+
+        public static string Build(IList<string> lines, IList<string> seriesLines = null)
         {
-            var sb = new StringBuilder("{\n");
-            for (int i = 0; i < lines.Count; i++)
-            {
-                sb.Append("  \"").Append(Key(i)).Append("\": \"").Append(Escape(lines[i])).Append('"');
-                sb.Append(i + 1 < lines.Count ? ",\n" : "\n");
-            }
-            return sb.Append("}\n").ToString();
+            var rows = new List<string>();
+            for (int i = 0; i < lines.Count; i++) rows.Add(Row(Key(i), lines[i]));
+            if (seriesLines != null) for (int i = 0; i < seriesLines.Count; i++) rows.Add(Row(SeriesKey(i), seriesLines[i]));
+            return "{\n" + string.Join(",\n", rows.ToArray()) + "\n}\n";
         }
+
+        static string Row(string key, string text) { return "  \"" + key + "\": \"" + Escape(text) + "\""; }
 
         public static string Escape(string text)
         {
