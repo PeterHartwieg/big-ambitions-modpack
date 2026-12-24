@@ -225,6 +225,25 @@ try
         "caption unload removes only its own owner");
 }
 finally { CaptionCall("Stop"); foreignCaptionOwner.UnpatchAll(foreignCaptionOwner.Id); }
+
+// 5. Growing rows: only headers on this pack's own page are touched, and unload removes the hook.
+var heights = patch.GetType("HARTModPack.OptionRowHeights", true)!;
+var headerHook = (MethodBase)heights.GetMethod("ResolveHook", Any)!.Invoke(null, null)!;
+Check(headerHook.DeclaringType!.FullName == "BigAmbitions.ModsInternal.ModOptionsHeaderControl", "native header row initializer resolves");
+var status = patch.GetType("HARTModPack.StatusPage", true)!;
+status.GetField("modId", Any)!.SetValue(null, "3830000000");
+status.GetMethod("RefreshGameplay", Any)!.Invoke(null, null);
+object FirstHeader(object page) => ((IEnumerable)page.GetType().GetProperty("Options")!.GetValue(page)!).Cast<object>().First(o => o.GetType().Name == "HeaderOption");
+bool Owns(object option) => (bool)status.GetMethod("Owns", Any)!.Invoke(null, new[] { option })!;
+var ownHeader = FirstHeader(entries["3830000000"]!);
+var sameLabel = Activator.CreateInstance(ownHeader.GetType(), ownHeader.GetType().GetProperty("Label")!.GetValue(ownHeader))!;
+Check(Owns(ownHeader) && !Owns(sameLabel) && !Owns(null!), "only headers on the pack's registered page grow; another mod's identical label doesn't");
+heights.GetMethod("AfterInitialize", Any)!.Invoke(null, new[] { null, sameLabel });
+Check(!(bool)heights.GetField("warned", Any)!.GetValue(null)!, "a foreign header returns before accessing the UI");
+heights.GetMethod("Start", Any)!.Invoke(null, null);
+Check(Harmony.GetPatchInfo(headerHook)!.Postfixes.Count(p => p.owner == "hartmodpack.ui.rowheights") == 1, "one row height postfix installs");
+heights.GetMethod("Stop", Any)!.Invoke(null, null);
+Check(Harmony.GetPatchInfo(headerHook)?.Owners.Contains("hartmodpack.ui.rowheights") != true, "row height unload removes its hook");
 Console.WriteLine($"ALL {checks} SETTINGS CHECKS PASSED (offline; RLO's live options page, the in-game button, PlayerPrefs and the custom game screen remain unverified)");
 return 0;
 

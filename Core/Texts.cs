@@ -18,6 +18,12 @@ namespace HARTModPack.Core
     {
         public const string LegacyPatchNotice = "HART. Mod Pack: HardModePatch.dll is loaded. The pack's gameplay features are paused to prevent duplicate rules. Unsubscribe from HART. Mod Pack Patch, remove its HardModePatch folder from ModsLocal if present, then restart the game. Apply the series settings in Settings > Mods > HART. Mod Pack.";
 
+        // version: HardModePatch's, or null when it doesn't say.
+        public static string SeriesPaused(string version)
+        {
+            return "Series check paused: HardModePatch" + (string.IsNullOrEmpty(version) ? "" : " " + version) + " manages these settings";
+        }
+
         public static string TurnedOn(int count)
         {
             return "HART. Mod Pack turned on " + count + (count == 1 ? " mod" : " mods") + ". Restart the game to load " + (count == 1 ? "it." : "them.");

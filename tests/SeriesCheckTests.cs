@@ -63,6 +63,39 @@ public class SeriesCheckTests
     }
 
     [Fact]
+    public void Four_long_labels_stay_bounded_and_on_one_paragraph()
+    {
+        // The Mods page row grows with its text, so the text itself must stay bounded and free of its own line breaks.
+        var report = Report(Registered(), SeriesSettings.Options.Where(o => o.Kind == OptionKind.Toggle).Select(o => (o.Id, 1 - o.Value)).ToArray());
+        var lines = Lines(report, f => new string('W', 40) + "\n" + new string('i', 200));
+        Assert.All(lines, l => Assert.DoesNotContain('\n', l));
+        Assert.All(lines, l => Assert.InRange(l.Length, 1, 360));
+        Assert.Contains(lines, l => l.StartsWith("HART. Mod Pack: 0 of 8 match.") && l.EndsWith(" and 4 more"));
+    }
+
+    [Theory]
+    [InlineData(54f, 54f, 0f)]    // one line keeps the game's row
+    [InlineData(54f, 108f, 54f)]
+    [InlineData(54f, 270f, 216f)] // five lines, the overlap seen at 960x540
+    [InlineData(54f, 0f, 0f)]     // empty text never shrinks a row
+    [InlineData(54f, float.NaN, 0f)]
+    [InlineData(54f, float.PositiveInfinity, 0f)]
+    public void A_row_grows_by_its_extra_lines_only(float oneLine, float wrapped, float extra)
+    {
+        Assert.Equal(extra, RowLayout.ExtraHeight(oneLine, wrapped));
+    }
+
+    [Fact]
+    public void A_loaded_HardModePatch_gives_one_line_with_the_reason()
+    {
+        Assert.Equal("Series check paused: HardModePatch 0.5.0 manages these settings", Texts.SeriesPaused("0.5.0"));
+        Assert.Equal("Series check paused: HardModePatch manages these settings", Texts.SeriesPaused(null!));
+        // The page reads it from the same table as the comparison.
+        var table = JsonDocument.Parse(LocaleFile.Build(new[] { "status" }, new[] { Texts.SeriesPaused("0.5.0") })).RootElement;
+        Assert.Equal(Texts.SeriesPaused("0.5.0"), table.GetProperty(LocaleFile.SeriesKey(0)).GetString());
+    }
+
+    [Fact]
     public void The_number_of_lines_never_depends_on_the_values()
     {
         int count = Lines(Report(Registered())).Count;

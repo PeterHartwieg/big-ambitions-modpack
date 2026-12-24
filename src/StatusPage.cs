@@ -22,6 +22,7 @@ namespace HARTModPack
         static bool watchingDiscovery;
         static List<string> currentStatusKeys, currentSeriesKeys;
         static bool statusUnavailable;
+        static ModOptions currentPage;
 
         static string TableFolder
         {
@@ -60,6 +61,7 @@ namespace HARTModPack
                 try { OptionsService.RemoveModOptions(modId); } catch (Exception) { }
             }
             modId = null;
+            currentPage = null;
             currentStatusKeys = null;
             currentSeriesKeys = null;
             lastLines = null;
@@ -102,11 +104,18 @@ namespace HARTModPack
             Build(Enumerable.Range(0, lines.Count).Select(LocaleFile.Key).ToList(), false);
         }
 
-        // The series lines sit under the Apply button, on the gameplay part of the page.
+        // The series lines sit under the Apply button, on the gameplay part of the page. While HardModePatch is loaded
+        // that part is gone, and one line under the notice says why there is no comparison.
         internal static void AppendSeriesTo(ModOptions options)
         {
             if (currentSeriesKeys == null) return;
             foreach (string key in currentSeriesKeys) options.AddHeader(key);
+        }
+
+        // Whether the option is on the page this mod registered last.
+        internal static bool Owns(ModOption option)
+        {
+            return option != null && currentPage != null && currentPage.Options.Contains(option);
         }
 
         static bool WriteTable(List<string> lines, List<string> series)
@@ -147,7 +156,11 @@ namespace HARTModPack
             currentStatusKeys = statusKeys;
             statusUnavailable = unavailable;
             var options = new ModOptions().AddHeader(LocaleKeys.Title);
-            if (HardModePatch.GameplayFeatures.Blocked) options.AddHeader(LocaleKeys.LegacyPatch);
+            if (HardModePatch.GameplayFeatures.Blocked)
+            {
+                options.AddHeader(LocaleKeys.LegacyPatch);
+                AppendSeriesTo(options);
+            }
             else if (HardModePatch.GameplayFeatures.Active) HardModePatch.Options.AppendTo(options);
             options.AddSplitter();
             if (statusKeys == null || statusKeys.Count == 0)
@@ -162,7 +175,8 @@ namespace HARTModPack
                 options.AddSplitter().AddHeader(LocaleKeys.MembersHeader);
                 for (int i = 1; i < statusKeys.Count; i++) options.AddHeader(statusKeys[i]);
             }
-            // Register replaces this mod's earlier page.
+            // Register replaces this mod's earlier page. An open page is rebuilt inside the call.
+            currentPage = options;
             OptionsService.Register(modId, options);
         }
     }

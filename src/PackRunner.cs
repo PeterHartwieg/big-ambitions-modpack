@@ -47,6 +47,8 @@ namespace HARTModPack
             if (!legacyPageRefreshed)
             {
                 legacyPageRefreshed = true;
+                // A late HardModePatch: replace the comparison with the reason it stopped, then drop the gameplay options.
+                StatusPage.ShowSeries(ReadSeries(false));
                 StatusPage.RefreshGameplay();
             }
             if (!legacyNoticeShown && Notifications.onShow != null)
@@ -180,11 +182,18 @@ namespace HARTModPack
             }
         }
 
-        // The series lines for the Mods page; none while the gameplay is paused or when the options can't be read.
+        // The series lines for the Mods page: the comparison, or why it is paused while HardModePatch is loaded. None when
+        // the gameplay didn't start or the options can't be read.
         // A failure here never stops the member check.
         List<string> ReadSeries(bool log)
         {
             series = null;
+            if (HardModePatch.GameplayFeatures.Blocked)
+            {
+                string paused = Texts.SeriesPaused(GameScan.LegacyPatchVersion());
+                if (log) Log.Info(paused);
+                return new List<string> { paused };
+            }
             if (!HardModePatch.GameplayFeatures.Active) return new List<string>();
             try
             {

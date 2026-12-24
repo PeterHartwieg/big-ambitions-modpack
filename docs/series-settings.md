@@ -141,6 +141,10 @@ The Mods page shows, under the button, how the current values compare with the o
 - A difference is not an error. You can change any setting after pressing the button.
 - The values are the stored ones. A mod that reads its options only at start uses them after a restart.
 
+The game gives every header row one line's height, at every resolution, because its interface scales with the screen. The pack makes its own rows as tall as their wrapped text (`src/OptionRowHeights.cs`), also when the text changes on an open page. Rows on one line keep the game's height, and other mods' rows are left alone.
+
+If HardModePatch is loaded, the pack's gameplay stands down and nothing is compared. The page then shows one line in place of the comparison, with the version found: "Series check paused: HardModePatch 0.5.0 manages these settings". `Player.log` gets the same line with each pack check. The Apply button is gone too. Remove HardModePatch and restart to get both back.
+
 The number of lines depends on the mods in the table, not on the values. Pressing the button therefore changes the text on the open page without registering a page again. The check runs with the pack check, shortly after the Mods page opens (the game then calls every toggle's callback, including ours), after the button and after one of the pack's own toggles.
 
 The reminder uses the same comparison. It shows once per pack version while at least one value differs. If everything matches, the pack counts that version as reminded, so later changes you make on purpose don't bring it up. If the only problem is a missing mod, it waits for a launch that has the mod.

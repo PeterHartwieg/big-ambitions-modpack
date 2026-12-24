@@ -62,6 +62,7 @@ namespace HARTModPack
             try
             {
                 OptionButtonCaptions.Start();
+                OptionRowHeights.Start();
                 StatusPage.Register(modId);
                 HardModePatch.GameplayFeatures.Begin(modId);
                 PackRunner.Begin();
@@ -84,6 +85,7 @@ namespace HARTModPack
             try { PackRunner.End(); } catch (Exception ex) { Log.Error("Stopping: " + ex); }
             try { StatusPage.Unregister(); } catch (Exception ex) { Log.Error("Removing the Mods page: " + ex); }
             try { OptionButtonCaptions.Stop(); } catch (Exception ex) { Log.Error("Removing button captions: " + ex); }
+            try { OptionRowHeights.Stop(); } catch (Exception ex) { Log.Error("Removing row heights: " + ex); }
         }
     }
 
