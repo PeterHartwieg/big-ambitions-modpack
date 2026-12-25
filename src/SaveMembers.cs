@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BAModAPI.Services;
+using BigAmbitions.ModsInternal;
 using HARTModPack.Core;
 
 namespace HARTModPack
@@ -21,15 +22,25 @@ namespace HARTModPack
             if (listening) return;
             listening = true;
             UnityLifecycleProvider.OnUpdate += Watch;
+            // A load can start while the game rescans and lists no mods, so each full list is noted when it is complete.
+            ModDiscoveryRegistry.OnDiscoveryUpdated += Remember;
+            Remember();
         }
 
         public static void Stop()
         {
             listening = false;
             UnityLifecycleProvider.OnUpdate -= Watch;
+            ModDiscoveryRegistry.OnDiscoveryUpdated -= Remember;
             GlobalEvents.onSaveGame -= callback;
             observed = null;
             seen = null;
+        }
+
+        static void Remember()
+        {
+            try { GameScan.RememberMods(); }
+            catch (Exception ex) { Log.Warn("Couldn't note the game's mods for the save check: " + ex.Message); }
         }
 
         // The game clears its events for every load, so both subscriptions follow it from here.
@@ -84,7 +95,7 @@ namespace HARTModPack
             catch (Exception) { }
         }
 
-        // Every pack member, On when the game has it started. Null when the running mods can't be told right now.
+        // Every pack member, On when the game has started all of it. Null when the running mods can't be told right now.
         static List<MemberStatus> Members()
         {
             var running = GameScan.Running();

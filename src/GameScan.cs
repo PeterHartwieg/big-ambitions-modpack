@@ -121,19 +121,35 @@ namespace HARTModPack
             };
         }
 
-        static readonly Dictionary<string, LoadedCopy> runningCopies = new Dictionary<string, LoadedCopy>(StringComparer.OrdinalIgnoreCase);
+        static readonly StartedMods startedMods = new StartedMods();
 
-        // The mods the game has started and not stopped, or null when one of them can't be identified. The game's list of
-        // discovered mods is empty while it rescans (after a file change, when its window regains focus), and a save can
-        // happen then. So the started IDs decide, and each one's DLL is remembered from an earlier scan.
+        // Notes the DLL and the parts of every mod the game lists now. Main-menu, intro and blueprint parts are left out:
+        // the game stops them before the city.
+        public static void RememberMods()
+        {
+            var startup = StartedIn(ModActivationScope.Initialization);
+            var city = StartedIn(ModActivationScope.City);
+            foreach (var pair in ModDiscoveryRegistry.Entries)
+            {
+                var part = pair.Key == ModActivationScope.Initialization ? ModParts.Startup : pair.Key == ModActivationScope.City ? ModParts.City : ModParts.None;
+                if (part == ModParts.None) continue;
+                foreach (var entry in pair.Value)
+                    if (entry != null && entry.EntryType != null && !string.IsNullOrEmpty(entry.ModId))
+                        startedMods.Discovered(CopyOf(entry), part, startup.Contains(entry.ModId) || city.Contains(entry.ModId));
+            }
+        }
+
+        // The mods running in the loaded city, every part started, or null when that can't be told (Core/StartedMods).
         public static List<LoadedCopy> Running()
         {
-            var ids = new HashSet<string>(ModLifecycleLoader.ActiveModIdsByScope.Values.SelectMany(v => v), StringComparer.OrdinalIgnoreCase);
-            foreach (string id in runningCopies.Keys.Where(k => !ids.Contains(k)).ToList()) runningCopies.Remove(id);
-            foreach (var entry in ModDiscoveryRegistry.Entries.Values.SelectMany(v => v))
-                if (entry != null && entry.EntryType != null && entry.ModId != null && ids.Contains(entry.ModId) && !runningCopies.ContainsKey(entry.ModId))
-                    runningCopies[entry.ModId] = CopyOf(entry);
-            return runningCopies.Count == ids.Count ? runningCopies.Values.ToList() : null;
+            RememberMods();
+            return startedMods.Running(StartedIn(ModActivationScope.Initialization), StartedIn(ModActivationScope.City));
+        }
+
+        static HashSet<string> StartedIn(ModActivationScope scope)
+        {
+            HashSet<string> ids;
+            return ModLifecycleLoader.ActiveModIdsByScope.TryGetValue(scope, out ids) ? ids : new HashSet<string>();
         }
 
         // Assembly names of the mod folders in ModsLocal, read from DLL metadata without loading anything.

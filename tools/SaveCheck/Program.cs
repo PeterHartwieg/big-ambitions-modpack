@@ -76,7 +76,7 @@ void LoadSave(object save)
 void Save() => ((Action)onSave.GetValue(null))();
 bool Logged(string text) => Stubs.Log.Any(l => l.Contains(text));
 
-Type rlo = Mod("RealLifeOverhaul", "1.0.6.0"), trucks = Mod("FoodTrucks", "0.0.0.0"), camera = Mod("CameraTools", "0.0.0.0"), other = Mod("Unrelated", "3.0.0.0");
+Type rlo = Mod("RealLifeOverhaul", "1.0.6.0"), trucks = Mod("FoodTrucks", "0.0.0.0"), camera = Mod("CameraTools", "0.0.0.0"), seasons = Mod("AlcwareSeasons", "0.0.0.0"), other = Mod("Unrelated", "3.0.0.0");
 Discover(init, "1", rlo); Discover(init, "4", other); Discover(city, "2", trucks); Discover(city, "3", camera);
 Started(init, "1", "4"); Started(city, "2", "3");
 Call(watcher, "Start"); Call(watcher, "Start");
@@ -107,9 +107,28 @@ Save();
 LoadSave(NewGame(data, 6));
 Check(Stubs.Notices.Count == 0 && Logged("without it since day 5"), "a save that went on without the member stays quiet and logs since when");
 
+// One mod ID with a startup, a main-menu and a city class, as Alcware - Seasons has: the city class holds the gameplay.
+object menu = Enum.Parse(scopeType, "MainMenu");
+Discover(init, "5", seasons); Discover(menu, "5", seasons); Discover(city, "5", seasons);
+Started(init, "1", "4", "5"); Started(city, "2", "3", "5");
+var parts = new Dictionary<string, string>();
+LoadSave(NewGame(parts, 7)); Save();
+string whole = parts[Key];
+Check(whole.Contains("AlcwareSeasons||") && whole.EndsWith("|0"), "a member whose main-menu class has stopped counts as running");
+Started(city, "2", "3");
+LoadSave(NewGame(parts, 7));
+Check(Stubs.Notices.Count == 1 && Stubs.Notices[0].Contains("now: Alcware - Seasons."), "a member whose city class alone failed is named");
+Save();
+Check(parts[Key].Split('\n').Single(l => l.StartsWith("AlcwareSeasons|")).EndsWith("|7"), "saving records it as off since that day");
+// The load starts during a rescan: the game skips the city classes and lists no mods.
+entries.Clear(); active.Remove(city);
+var rescan = new Dictionary<string, string> { { Key, whole } };
+LoadSave(NewGame(rescan, 7));
+Check(Stubs.Notices.Count == 1 && Stubs.Notices[0].Contains("Alcware - Seasons") && Stubs.Notices[0].Contains("HART. Street Food") && !Stubs.Notices[0].Contains("Real Life"), "city classes skipped by a rescan are reported from memory");
+
 // An older build of a versioned member, as after a Steam rollback and a restart.
-Call(watcher, "Stop"); Started(init); Started(city); Call(pack.GetType("HARTModPack.GameScan", true), "Running");
-entries.Clear(); Discover(init, "1", Mod("RealLifeOverhaul", "1.0.5.0")); Started(init, "1"); Call(watcher, "Start");
+Call(watcher, "Stop"); Started(init); Started(city);
+entries.Clear(); Discover(init, "1", Mod("RealLifeOverhaul", "1.0.5.0")); Call(watcher, "Start"); Started(init, "1");
 LoadSave(NewGame(new Dictionary<string, string> { { Key, full } }, 5));
 Check(Stubs.Notices.Count == 1 && Stubs.Notices[0].Contains("1.0.5 (the save has 1.0.6)") && Stubs.Notices[0].Contains("Street Food"), "an older member and a missing one share a notice");
 

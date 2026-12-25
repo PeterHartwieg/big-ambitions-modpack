@@ -85,7 +85,7 @@ public class SaveRecordTests
     {
         string notice = NoticeFor(Saved(5, Copy("Bakery"), Copy("FoodTrucks")), Running(Copy("Bakery")))!;
         Assert.Contains("aren't running now: HART. Street Food.", notice);
-        Assert.Contains("leave without saving, turn the mods on, then restart", notice);
+        Assert.Contains("leave without saving, make sure the mods are on and up to date, then restart", notice);
         Assert.DoesNotContain("Bakery", notice);
     }
 
@@ -94,7 +94,6 @@ public class SaveRecordTests
     {
         string notice = NoticeFor(Saved(5, Copy("RealLifeOverhaul", "1.0.10")), Running(Copy("RealLifeOverhaul", "1.0.9", BuildB)))!;
         Assert.Contains("some mods are older than in this save: Real Life Overhaul 1.0.9 (the save has 1.0.10).", notice);
-        Assert.Contains("update the mods", notice);
     }
 
     [Fact]
@@ -102,7 +101,6 @@ public class SaveRecordTests
     {
         string notice = NoticeFor(Saved(5, Copy("RealLifeOverhaul", "1.0.6"), Copy("Bakery")), Running(Copy("RealLifeOverhaul", "1.0.5")))!;
         Assert.Contains("running now: Bakery - V1.2. Older than in this save: Real Life Overhaul", notice);
-        Assert.Contains("turn the mods on and update them", notice);
     }
 
     [Fact]

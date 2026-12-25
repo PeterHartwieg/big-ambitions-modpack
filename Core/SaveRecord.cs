@@ -158,9 +158,8 @@ namespace HARTModPack.Core
             var text = new StringBuilder("HART. Mod Pack: ");
             if (gone.Count > 0) text.Append("this save was last played with mods that aren't running now: ").Append(string.Join(", ", gone.ToArray())).Append(". ");
             if (older.Count > 0) text.Append(gone.Count > 0 ? "Older" : "some mods are older").Append(" than in this save: ").Append(string.Join(", ", older.ToArray())).Append(". ");
-            text.Append("Saving now can lose what they added. To keep it, leave without saving, ")
-                .Append(gone.Count > 0 && older.Count > 0 ? "turn the mods on and update them" : gone.Count > 0 ? "turn the mods on" : "update the mods")
-                .Append(", then restart the game.");
+            // One piece of advice for a mod that is off, one that is on but didn't start, and an old one.
+            text.Append("Saving now can lose what they added. To keep it, leave without saving, make sure the mods are on and up to date, then restart the game.");
             return text.ToString();
         }
 
