@@ -66,6 +66,7 @@ namespace HARTModPack
                 HardModePatch.GameplayFeatures.Begin(modId);
                 PackRunner.Begin();
                 CompanionSave.Start();
+                SaveMembers.Start();
                 active = copy;
                 Log.Info("Version " + Pack.Version + " active. Checking the pack once the other mods have loaded.");
             }
@@ -79,6 +80,7 @@ namespace HARTModPack
         static void Deactivate()
         {
             active = null;
+            try { SaveMembers.Stop(); } catch (Exception ex) { Log.Error("Stopping the save check: " + ex); }
             try { CompanionSave.Stop(); } catch (Exception ex) { Log.Error("Stopping companion: " + ex); }
             try { HardModePatch.GameplayFeatures.End(); } catch (Exception ex) { Log.Error("Stopping gameplay: " + ex); }
             try { PackRunner.End(); } catch (Exception ex) { Log.Error("Stopping: " + ex); }

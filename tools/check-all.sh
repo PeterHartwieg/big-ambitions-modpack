@@ -15,6 +15,7 @@ export BA_GAME_DLLS="$G"
 "$REPO/tools/check-api.sh"
 BA_COMPANION_RLO="$R" dotnet run --project "$REPO/tools/CompanionCheck" -- "$G" "$D"
 BA_COMPANION_RLO="$UNREVIEWED" BA_COMPANION_EXPECT_REFUSED=1 dotnet run --project "$REPO/tools/CompanionCheck" -- "$G" "$D"
+dotnet run --project "$REPO/tools/SaveCheck" -- "$G" "$D"
 "$REPO/tools/check-hooks.sh" "$TARGETS"
 for check in ScenarioCheck FactoryCheck CostCheck NightSoundCheck; do dotnet run --project "$REPO/tools/$check" -- "$G" "$D" "$R"; done
 dotnet run --project "$REPO/tools/CompatibilityCheck" -- "$G" "$D" "$TARGETS"

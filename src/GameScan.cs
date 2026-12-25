@@ -66,15 +66,7 @@ namespace HARTModPack
                         snapshot.AwaitingRestart.Add(assembly.GetName().Name);
                         continue;
                     }
-                    var info = (AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(assembly, typeof(AssemblyInformationalVersionAttribute));
-                    snapshot.Loaded.Add(new LoadedCopy
-                    {
-                        AssemblyName = assembly.GetName().Name,
-                        Source = workshop ? ModSource.Workshop : ModSource.Local,
-                        ModId = entry.ModId,
-                        InformationalVersion = info == null ? null : info.InformationalVersion,
-                        AssemblyVersion = assembly.GetName().Version,
-                    });
+                    snapshot.Loaded.Add(CopyOf(entry));
                 }
             }
 
@@ -112,6 +104,52 @@ namespace HARTModPack
             if (ModDiscoveryRegistry.Entries.TryGetValue(ModActivationScope.Initialization, out entries))
                 foreach (var entry in entries) if (entry != null && !string.IsNullOrEmpty(entry.ModId)) ids.Add(entry.ModId);
             return ids;
+        }
+
+        static LoadedCopy CopyOf(DiscoveredModEntry entry)
+        {
+            Assembly assembly = entry.EntryType.Assembly;
+            var info = (AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(assembly, typeof(AssemblyInformationalVersionAttribute));
+            return new LoadedCopy
+            {
+                AssemblyName = assembly.GetName().Name,
+                Source = IsWorkshopId(entry.ModId) ? ModSource.Workshop : ModSource.Local,
+                ModId = entry.ModId,
+                InformationalVersion = info == null ? null : info.InformationalVersion,
+                AssemblyVersion = assembly.GetName().Version,
+                Build = assembly.ManifestModule.ModuleVersionId.ToString("N"),
+            };
+        }
+
+        static readonly StartedMods startedMods = new StartedMods();
+
+        // Notes the DLL and the parts of every mod the game lists now. Main-menu, intro and blueprint parts are left out:
+        // the game stops them before the city.
+        public static void RememberMods()
+        {
+            var startup = StartedIn(ModActivationScope.Initialization);
+            var city = StartedIn(ModActivationScope.City);
+            foreach (var pair in ModDiscoveryRegistry.Entries)
+            {
+                var part = pair.Key == ModActivationScope.Initialization ? ModParts.Startup : pair.Key == ModActivationScope.City ? ModParts.City : ModParts.None;
+                if (part == ModParts.None) continue;
+                foreach (var entry in pair.Value)
+                    if (entry != null && entry.EntryType != null && !string.IsNullOrEmpty(entry.ModId))
+                        startedMods.Discovered(CopyOf(entry), part, startup.Contains(entry.ModId) || city.Contains(entry.ModId));
+            }
+        }
+
+        // The mods running in the loaded city, every part started, or null when that can't be told (Core/StartedMods).
+        public static List<LoadedCopy> Running()
+        {
+            RememberMods();
+            return startedMods.Running(StartedIn(ModActivationScope.Initialization), StartedIn(ModActivationScope.City));
+        }
+
+        static HashSet<string> StartedIn(ModActivationScope scope)
+        {
+            HashSet<string> ids;
+            return ModLifecycleLoader.ActiveModIdsByScope.TryGetValue(scope, out ids) ? ids : new HashSet<string>();
         }
 
         // Assembly names of the mod folders in ModsLocal, read from DLL metadata without loading anything.

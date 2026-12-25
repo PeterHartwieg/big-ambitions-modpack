@@ -21,6 +21,7 @@ The Workshop item for the HART modded series pack. It finds the pack members, tu
 - Never switch a mod off, never write to `ModsLocal` or a Workshop folder, and never turn on Persistent City or an optional member.
 - Core decides, the game only shows. Pure logic and every player-facing sentence go in `Core/` with a test.
 - For each pack release, update `Pack.Version`, the assembly attributes in `src/HARTModPackMod.cs`, `Core/TestedVersions.cs` and its pinning test, `CHANGELOG.md` and `workshop/WORKSHOP.md` together. `package.py` refuses mismatched versions.
+- The `hartmodpack:members` save line (`Core/SaveRecord.cs`) lives in players' saves. Raise `SaveRecord.Format` when its shape changes, and keep reading the old shape.
 - Mark evidence in the README as checked (seen in game), pending or unverified. Code reading and offline checks are not checks. The Steam paths can't be tested on the Mac rig.
 - Plain words, sentence-case headings, active voice, no em dashes, in docs and in shipped text.
 
