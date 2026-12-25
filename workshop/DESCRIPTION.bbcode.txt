@@ -1,63 +1,59 @@
 [h2]⚠ Still being playtested[/h2]
-[b]HART. Mod Pack is still being playtested.[/b] Balance and the mods in the pack may change in upcoming updates, and some settings may be retuned. Feedback is very welcome, so please post bugs and balance impressions in the comments.
+[b]HART. Mod Pack is still being playtested.[/b] Balance, settings and the mods in the pack may change in updates. Feedback is welcome: please post bugs and balance impressions in the comments.
 
-All the mods from my HART modded Big Ambitions series in one subscription. HART. Mod Pack lists every mod of the series as a required item, so Steam offers to subscribe to all of them with this one. Version 1.1.1 includes the series settings, house rules and compatibility fixes previously shipped as HART. Mod Pack Patch, plus the member checker.
+All the mods from my HART modded Big Ambitions series in one subscription. Each mod is a required item, so Steam offers to subscribe to all. The pack also has the series settings, house rules and fixes that let the mods run together.
 
 Supports reviewed RLO 0.50.0 and Real Life Overhaul 1.0.x.
 
 [h2]How to install[/h2]
 [list]
-[*][b]Subscribe[/b] to HART. Mod Pack and accept Steam's offer to subscribe to the required items. If Steam doesn't ask, subscribe to each required mod in the list below.
-[*][b]Start the game.[/b] If HART. Mod Pack is off in Main menu > Mods, turn it on and restart. It then turns on every pack mod the game left off and asks you to restart once more.
-[*][b]Apply the series settings:[/b] Settings > Mods > HART. Mod Pack > [b]Apply HART series settings[/b], then restart. Start a New game > Custom.
+[*][b]Subscribe[/b] to HART. Mod Pack and accept Steam's offer to add the required items. If it doesn't ask, subscribe to each required mod below.
+[*][b]Start the game.[/b] If it is off in Main menu > Mods, turn it on and restart. It turns on every pack mod the game left off and asks for another restart.
+[*][b]Apply the series settings:[/b] Settings > Mods > HART. Mod Pack > [b]Apply HART series settings[/b], restart, then start a New game > Custom.
 [/list]
-
-[h2]Upgrading from Mod Pack Patch[/h2]
-[b]Unsubscribe from HART. Mod Pack Patch.[/b] Its features are now included here. If you installed it locally, remove the HardModePatch folder from ModsLocal too, then restart. If HardModePatch.dll is still loaded, this pack pauses its gameplay features and shows one notice; the old patch continues to own them. This also covers the old DLL loading later in the session. The member checker stays available. After removal, apply the series settings from this pack at the main menu and restart. Individual choices use this pack's own settings; old patch preferences are left intact, so reapply any personal adjustments here.
-
-[h2]Series house rules[/h2]
-The series button in HART. Mod Pack enables Economy Expansion-inspired running costs on RLO: equipment and opening hours affect utilities, and offices need internet and pay $150 per computer each game month at starting prices. It explicitly turns the old flat 2x/3x rent increase off. Existing leases keep their stored rent. Economy Expansion itself is not included or required.
 
 [h2]Series settings[/h2]
 Under Settings > Mods > HART. Mod Pack:
 [list]
-[*][b]Apply HART series settings[/b]: works at the main menu. One button sets the series values in this mod, HART. Thriving Rivals (Normal), Dynamic Rivals (7 wholesale and 8 import rivals, Vanilla occupancy, Balanced events) and Real Life Overhaul (its own camera and Flare off, fewer interruptions and notices, its core systems on). Every change goes to Player.log, anything it can't find is skipped and listed, and it asks you to restart. It only runs when you press it and leaves every other option alone.
-[*][b]Mute RLO night chirping[/b] (on): silences only RLO’s night crickets. Apply HART series settings also turns it on. Switch it off to hear them again without restarting. RLO’s saved sound settings, birds, traffic, crowds, engines and the game’s audio stay as you set them.
-[*][b]Prefill the custom game with the series settings[/b] (on): New game > Custom opens with the series values. 60 days a year, $0 starting money, rival attacks 150%, age 18, tax 51%, salaries, public prices and bank interest 130%, customer promotion 50%, urgent fees 200%, export 10%, resale value 50%, every Disable and Unlock box off. Change anything before you start, or switch it off.
+[*][b]Apply HART series settings[/b]: main menu only. Sets the series values in this mod, HART. Thriving Rivals (Normal), Dynamic Rivals (7 wholesale and 8 import rivals, Vanilla occupancy, Balanced events) and Real Life Overhaul (its own camera and Flare off, fewer interruptions and notices, its core systems on). Logs every change, then asks for a restart.
+[*][b]Put back my settings from before the series settings[/b]: main menu only. Undoes Apply HART series settings and restores your earlier settings, including for mods that aren't loaded. Leaves options you changed afterwards alone. Restart afterwards.
+[*][b]Compare my settings with the series[/b]: counts how many series values you have and lists the differences in Player.log. Changes nothing, also works in a game.
+[*][b]Mute RLO night chirping[/b] (on): silences only RLO's night crickets. The series button also turns it on. Switching it off needs no restart.
+[*][b]Prefill the custom game with the series settings[/b] (on): New game > Custom opens with the series values: 60 days a year, $0 starting money, rival attacks 150%, age 18, tax 51%, salaries, public prices and bank interest 130%, customer promotion 50%, urgent fees 200%, export 10%, resale value 50%, every Disable and Unlock box off. Change anything before starting, or switch it off.
 [/list]
 
 [h2]Our own rules[/h2]
-The optional house rules start off, just as in Patch 0.5.0. The series button enables the following rules and explicitly turns the separate rent multiplier off:
+These optional house rules start off. The series button turns them on and the separate flat 2x/3x rent increase off; signed leases keep their stored rent:
 [list]
-[*][b]Indebted start[/b]: a new game starts with $551 cash and a $75,454 student loan at a city bank. Your difficulty settings stay as you chose them.
-[*][b]Economy Expansion running costs[/b]: on RLO, equipment and opening hours shape utility bills. Every office needs internet and pays $150 per computer each game month, adjusted by RLO's price level. RLO handles bills, late fees and cuts. The series button disables the former flat 2x/3x rent increase; existing signed leases keep their stored rent. Economy Expansion itself is not required.
-[*][b]Happiness[/b]: home tops out around 60; cinema, golf, the beach and other outside activities carry you for days, so a mix of them beats a routine.
-[*][b]Real Life Overhaul[/b]: jobs pay in full when you run businesses, power and water follow your appliances and opening hours, and offices need an internet connection and pay for their computers. On RLO 0.50.0 the sewing, kiln and polishing machines also need a trade diploma from RLO's school. Factory diplomas are off on RLO 1.0.x, because RLO 1.0 uses those course ids for its own building-trade courses.
+[*][b]Indebted start[/b]: new games start with $551 cash and a $75,454 student loan at a city bank. Your difficulty settings stay unchanged.
+[*][b]Economy Expansion running costs[/b]: on RLO, equipment and opening hours shape utility bills. Offices need internet and pay $150 per computer a game month, adjusted by RLO's price level. RLO handles bills, late fees and cuts. Economy Expansion isn't required.
+[*][b]Happiness[/b]: home tops out around 60; cinema, golf, the beach and other outings carry you for days, so a mix beats a routine.
+[*][b]Real Life Overhaul[/b]: jobs pay in full when you run businesses, power and water follow appliances and opening hours, offices need internet and pay for computers, and sewing, kiln and polishing machines need a trade diploma from RLO's school.
 [/list]
 
 [h2]Fixes for other mods[/h2]
-On by default, each only when that mod is installed:
+On by default, only when that mod is installed:
 [list]
-[*][b]RLO utility closure reasons[/b]: BizMan explains pending internet installation, outages and utility supply problems when reviewed RLO 0.50.0 owns the closure. Display only; manual closures and unknown reasons keep the game's message.
+[*][b]RLO utility closure reasons[/b]: BizMan explains closures by reviewed RLO 0.50.0 for pending internet installation, outages and utility supply problems. Display only; manual and unknown closures keep the game's message.
 [*][b]Bakery[/b]: prices at the game's own bakery margins.
-[*][b]POLYMODS HYPERREAL[/b]: resets exposure history after you close the city map, aimed at the dark evening screen some players see then.
+[*][b]POLYMODS HYPERREAL[/b]: resets exposure history after you close the city map, aimed at the dark evening screen some players see.
 [*][b]Internet Cafe[/b]: at most two customers per PC per hour while you're away.
 [*][b]Meaningful Ambience[/b]: decor adds a share of the customers the game sends, not of the building's capacity.
 [*][b]Vending Machines[/b]: a rival's furniture stays locked while you place a machine in their building.
-[*][b]Empire Bank[/b]: withdrawals are taxed, no emergency central bank borrowing, honest credit scores, capped product terms, and no statistics or supporters requests to the author's servers (its own opt-in heartbeat stays).
+[*][b]Empire Bank[/b]: withdrawals are taxed, no emergency central bank borrowing, honest credit scores, capped product terms, and no statistics or supporters requests to the author's servers.
 [*][b]Hardcore Ambitions[/b]: keeps your difficulty settings and drops the investment funds.
 [/list]
 
 [h2]Mod updates[/h2]
-Other mods update on their own schedule. If one changes the code a fix relies on, that fix switches itself off and the mod runs as its author published it. Real Life Overhaul's features run only on RLO versions this mod has been checked against (0.50.0 at release). When RLO updates first, they pause with one notice and a line in Player.log, and your save's diploma progress is kept until this mod catches up.
+If another mod changes code a fix relies on, the fix switches itself off. RLO features run only on reviewed RLO 0.50.0 and 1.0.x releases and otherwise pause with one notice.
 
 [h2]The mods in the pack[/h2]
-Every mod here is someone's own work, and the pack wouldn't exist without them. Please rate and thank them on their own pages. The ones marked (mine) are my mods.
+Every mod is its author's own work; the pack wouldn't exist without them. Please rate and thank them on their pages. (mine) marks mine.
 [list]
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3816536560]Real Life Overhaul[/url] by Adult Cudi
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3801170388]Dynamic Rivals[/url] by Andre1408
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3825350971]HART. Thriving Rivals[/url] (mine): keeps rivals in business and competing on hard settings
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3825351532]City Performance[/url] (mine): experimental, all behavior features on by default and logging off. If problems occur, enable logging and disable features one by one to find the best setup
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3825351532]City Performance[/url] (mine): experimental, all behavior features on and logging off by default. If problems occur, enable logging and disable features one by one to find the best setup
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3822355169]HART. Street Food[/url] (mine)
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3819853552]HART. Self Driving[/url] (mine)
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3821783833]HART. RDSTR[/url] (mine)
@@ -70,33 +66,23 @@ Every mod here is someone's own work, and the pack wouldn't exist without them. 
 [/list]
 
 [h2]Optional[/h2]
-Recording tools I use for the videos. The pack works without them and doesn't turn them on.
+Recording tools I use for the videos. The pack doesn't need them or turn them on.
 [list]
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3743579410]Camera Tools[/url] by Noctirix
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3806807684]HART Free Camera[/url] (mine)
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3806322395]Big Copilot Link[/url] (mine)
 [/list]
 
-[h2]What HART. Mod Pack does[/h2]
-[list]
-[*]At startup it finds each pack mod by its DLL name and turns on the ones that are subscribed but off. Then it asks you to restart.
-[*]Once per launch it checks the pack and shows one notice if a mod is missing, switched off, failed to load, loaded twice or on a version the pack wasn't tested with. Click the notice to hide it until something changes.
-[*]Settings > Mods > HART. Mod Pack lists every mod with its state and version, and has a [b]Check again[/b] button.
-[/list]
-
 [h2]Good to know[/h2]
 [list]
-[*]It only ever turns mods on, never off. It turns each mod on once; if you switch one off afterwards, it stays off and the pack tells you.
-[*]It leaves the optional mods and your local mods alone. If you have a mod in ModsLocal, its Workshop copy stays off so it doesn't load twice.
-[*]It recognises each mod by its DLL name. Another mod that uses the same DLL name counts as that pack mod.
-[*]Bakery and POLYMODS HYPERREAL ship their art for Windows only. On a Mac the Bakery's business assets and Hyperreal's effects are missing.
-[*]The merged 1.1.1 build has offline checks; new in-game and Workshop acceptance is pending. Historical checks of the separate mods do not establish acceptance of this merged build.
-[*]The pack was put together on game build 3682. When a mod in it updates, the check may say the pack wasn't tested with the new version. That's a heads-up, not an error.
-[*]The indebted start and factory diploma protection retain the old patch's save markers. 1.1.1 also stores a planning summary in each save under hartmodpack:companion. Back up a save you care about before loading new mods.
+[*]At startup it turns on subscribed pack mods that are off (never turns any off), then asks for a restart. It shows one notice per launch if a mod is missing, off, failed to load, loaded twice or on an untested version.
+[*]Optional mods and your ModsLocal mods are left alone; a Workshop copy of a local mod stays off.
+[*]Bakery and POLYMODS HYPERREAL have Windows-only art.
+[*]Back up saves you care about before adding mods.
 [/list]
 
 [h2]Bug reports[/h2]
-Post problems with the pack in this item's Workshop comments or discussions, one post per problem. Include the game build and what happened. The lines in Player.log that start with [HART. Mod Pack] list every mod's state and help most. The file is in %USERPROFILE%\AppData\LocalLow\Hovgaard Games\Big Ambitions on Windows and in ~/Library/Logs/Hovgaard Games/Big Ambitions on a Mac. Bugs in a single mod go to that mod's page.
+Post problems in the comments with your game build and the [HART. Mod Pack] lines from Player.log (%USERPROFILE%\AppData\LocalLow\Hovgaard Games\Big Ambitions). Bugs in a single mod go to that mod's page.
 
 [h2]Support[/h2]
-The mod is free and stays free. If you'd like to say thanks, you can [url=https://www.paypal.com/donate/?hosted_button_id=Q8KVURCRBFLQN]support my Big Ambitions projects via PayPal[/url].
+The mod is free and stays free. To say thanks, [url=https://www.paypal.com/donate/?hosted_button_id=Q8KVURCRBFLQN]support my Big Ambitions projects via PayPal[/url].

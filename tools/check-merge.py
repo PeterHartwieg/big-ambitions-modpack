@@ -174,13 +174,13 @@ assert next(m for m in manifest['members'] if m['assembly'] == 'RealLifeOverhaul
 print('PASS current release pins and numeric Workshop IDs; 13 required, 3 optional; imported locale labels retained')
 
 text = (root / 'workshop/DESCRIPTION.bbcode.txt').read_text()
-for heading in ('Still being playtested', 'Series house rules', 'Series settings', 'Our own rules', 'Fixes for other mods', 'Mod updates'):
+for heading in ('Still being playtested', 'Series settings', 'Our own rules', 'Fixes for other mods', 'Mod updates'):
     assert heading in text
 for placeholder in ('THRIVING_RIVALS_ID', 'CITY_PERFORMANCE_ID'):
     assert placeholder not in text
 for item_id in ('3825350971', '3825351532'):
     assert text.count('id=' + item_id) == 1
-assert 'Supports reviewed RLO 0.50.0' in text and '0.50.0 at release' in text
+assert 'Supports reviewed RLO 0.50.0' in text and 'RLO features run only on reviewed RLO 0.50.0 and 1.0.x releases' in text
 assert 'Mute RLO night chirping' in text
 listing = text.split('[h2]The mods in the pack[/h2]')[1].split('[h2]Optional[/h2]')[0]
 assert 'Mod Pack Patch' not in listing
