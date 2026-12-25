@@ -151,12 +151,16 @@ print(f'PASS {checked} imports match 0.5.0 with explicit RLO 0.50.0/option and p
 
 manifest = json.loads((root / 'modpack.json').read_text())
 series_path = root.parents[1] / 'youtube/hart-group/mods/modpack/modpack.json'
-if series_path.exists():
-    series = json.loads(series_path.read_text())
-    # The series repo retains its original merge snapshot; current release pins live in this repo.
+series = json.loads(series_path.read_text()) if series_path.exists() else {}
+# Only the series repo's merge snapshot (it has packRelease) lists the pack's members. Without packRelease the file is
+# the inventory of the recording PC, a different list. Current release pins live in this repo either way.
+if 'packRelease' in series:
     assert [m['dll'] for m in series['mods']] == [m['assembly'] + '.dll' for m in manifest['members']]
     assert [m['required'] for m in series['mods']] == [m['required'] for m in manifest['members']]
     assert not any(m.get('dll') in ('HardModePatch.dll', 'PersistentCity.dll') for m in series['mods'])
+    print('PASS series roster agrees with the merge snapshot')
+else:
+    print('SKIP series roster: ' + ('no packRelease snapshot in ' if series else 'not found: ') + str(series_path))
 assert manifest['version'] == '1.3.1'
 assert len([m for m in manifest['members'] if m['required']]) == 13
 assert len([m for m in manifest['members'] if not m['required']]) == 3
@@ -167,7 +171,7 @@ for key, value in old_locale.items():
     assert locale[key] == value.replace('HART. Mod Pack Patch', 'HART. Mod Pack').replace('HART. Mode Patch', 'HART. Mod Pack'), key
 assert all(isinstance(m['workshopId'], int) for m in manifest['members'])
 assert next(m for m in manifest['members'] if m['assembly'] == 'RealLifeOverhaul')['testedVersions'][-2:] == ['1.0.5', '1.0.*']
-print('PASS series roster agrees; current release pins and numeric Workshop IDs; 13 required, 3 optional; imported locale labels retained')
+print('PASS current release pins and numeric Workshop IDs; 13 required, 3 optional; imported locale labels retained')
 
 text = (root / 'workshop/DESCRIPTION.bbcode.txt').read_text()
 for heading in ('Still being playtested', 'Series house rules', 'Series settings', 'Our own rules', 'Fixes for other mods', 'Mod updates'):
