@@ -22,6 +22,8 @@ Thriving Rivals 0.2.0 and City Performance 0.5.0 remain separate required Worksh
 
 The gameplay sources and existing 0.5.0 tests/harnesses were copied into this repository. Build and test commands resolve game DLLs through `BA_GAME_DLLS` (defaulting to the existing local cache in the old patch checkout). This is a build-time reference cache, not a runtime dependency on the patch. Source provenance and allowed integration changes are checked by `tools/check-merge.py`.
 
+1.3.1 adds HardModePatch 0.6.0 (`f87a8396`) the same way: `SeriesBackup.cs`, `SeriesProfile.cs` and their tests unchanged, `SeriesSettingsButton.cs` and `Options.cs` with the pack's own changes listed line by line in `tools/check-merge.py`. The script also fails if 0.6.0 changed an imported source file that isn't covered there. HardModePatch.dll is still not shipped, and the stand-down guard applies to version 0.6.0 of it too.
+
 ## Verification
 
 Run `tools/build.sh`, `tools/check-api.sh` and `tools/check-all.sh` with the reviewed targets, a deliberately unreviewed RLO binary, DynamicRivals.dll and HARTRivalBalance.dll. The release output records exact results, file hashes and any unavailable optional targets. Separate processes exercise real legacy-assembly loads in both orders and unload ownership. All imported rule and compatibility suites must pass against the merged DLL.

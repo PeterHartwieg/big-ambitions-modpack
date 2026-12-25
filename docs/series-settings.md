@@ -1,6 +1,6 @@
 # Series settings
 
-HART. Mod Pack carries the settings the HART series plays with, so a viewer can set up the same game. Two parts, both under Settings > Mods > HART. Mod Pack > HART series settings. The values are in one table, `Core/Gameplay/SeriesSettings.cs`, covered by `tests/Gameplay/SeriesSettingsTests.cs` and `tools/SettingsCheck`.
+HART. Mod Pack carries the settings the HART series plays with, so a viewer can set up the same game and undo it. Three buttons and a toggle, all under Settings > Mods > HART. Mod Pack > HART series settings. The values are in one table, `Core/Gameplay/SeriesSettings.cs`, covered by `tests/Gameplay/SeriesSettingsTests.cs` and `tools/SettingsCheck`. What the buttons write is decided in `Core/Gameplay/SeriesProfile.cs` (`tests/Gameplay/SeriesProfileTests.cs`).
 
 ## Apply HART series settings (button)
 
@@ -102,6 +102,26 @@ Left out on purpose:
 - `permadeath`: off by default, and RLO turns it off at the main menu itself. Writing it while a save is loaded would change that save.
 - City Performance options: City Performance owns them.
 
+## Put back my settings (button)
+
+Before the apply button writes anything, it stores a backup in PlayerPrefs under `HardModePatch.SeriesBackup` (the key Mod Pack Patch 0.6.0 uses, so the pack can also undo a press made there). For each option it is about to write, the backup has the full key, the value stored there (or that nothing was stored) and the value it writes. The put-back button works through that backup, at the main menu only:
+
+- An option that still holds the button's value gets its earlier value back. If nothing was stored before, the key is removed and the mod's default applies again. The option's `OnValueChanged` runs when the value changes.
+- An option that holds anything else was changed after the button, by the player or by a loaded save (RLO keeps "clothes must be bought" per save), and is left alone.
+- An option whose mod isn't loaded is put back too, since the backup has its key. The mod reads it when it next loads.
+- An earlier value the mod no longer accepts goes back to the mod's default.
+- A value that can't be written stays in the backup for another try. Otherwise the backup is removed.
+
+Pressing Apply twice keeps the first backup of every option the player hasn't touched in between; for one they have changed, their newer value is backed up. A backup this version can't read is never restored; the next Apply logs its text and replaces it.
+
+Presses made with Mod Pack 1.3.0 or earlier, or with Mod Pack Patch 0.5.0, left no backup, so they can't be undone.
+
+## Compare my settings with the series (button)
+
+Reads the same options and writes nothing, so it also works in a game. A notice gives the number that match, differ and weren't found; `Player.log` lists each difference with both values. On RLO 1.0 it uses the same list as the apply button: without `factory_diplomas`, and with the eight `offence_*` toggles instead of `player_offences`.
+
+The three buttons do nothing while HardModePatch.dll is loaded, like the rest of the pack's gameplay.
+
 ## Economy Expansion decision, 23 October 2026
 
 The button explicitly switches `rent_rebalance` off and enables `equipment_utilities` and `office_it`. These Economy Expansion-inspired pressures use RLO's billing: equipment and opening hours affect power/water, and offices need internet and pay IT per computer. Economy Expansion itself is not required or installed by the pack.
@@ -146,4 +166,17 @@ The script was parsed and run with PowerShell 7 on macOS against a stand-in regi
 The 1.1.0 merge preserves all values below. Its offline checks pass; native acceptance of the merged DLL remains pending. Earlier integration evidence belongs to the separate 0.5.0 patch. See [merge and migration](merge-1.1.0.md).
 
 
-Checked offline: the table (core tests), every option ID in its mod's DLL, the button's lookup on Dynamic Rivals', Rival Balance's and the merged pack's real options page, both prefill hooks and the preset against the game's assemblies (build 25482473), and the export script's list against the table. Read in the source but not run: owner detection on RLO's page (RLO wraps each callback in its own `Guard`, which is RLO code, so the owner is still `RealLifeOverhaul`). Not checked: the button in the game, RLO's live options page (RLO builds it during its own start, which needs Unity), PlayerPrefs writes, the notices at the main menu, the custom game screen and its Start order, and the export script on Windows.
+Checked offline: the table (core tests), every option ID in its mod's DLL, the button's lookup on Dynamic Rivals', Rival Balance's and the merged pack's real options page, both prefill hooks and the preset against the game's assemblies (build 25482473), and the export script's list against the table. Applying, comparing and putting back were run on those three pages and in the core tests with an in-memory store. Read in the source but not run: owner detection on RLO's page (RLO wraps each callback in its own `Guard`, which is RLO code, so the owner is still `RealLifeOverhaul`). Not checked: any of the buttons in the game, RLO's live options page (RLO builds it during its own start, which needs Unity), PlayerPrefs writes, the notices at the main menu, the custom game screen and its Start order, and the export script on Windows.
+
+### In-game check for the buttons (pending)
+
+At the main menu with RLO, Dynamic Rivals and Rival Balance loaded, on a test profile:
+
+1. Set a few options away from the series, for example Rival Balance on Hard, RLO's crime frequency at 7 and its camera on. Quit and run `export-series-settings.ps1 -All`.
+2. Start the game and press Compare: the notice counts the differences and `Player.log` lists them with the values just set.
+3. Press Apply, then Put back straight away: both notices appear with their numbers filled in.
+4. Quit and export again: `allModOptions` equals the first export.
+5. Apply again, change crime frequency to 4, restart, press Put back: crime frequency stays 4, the rest returns.
+6. Load a save and press Put back: nothing is written and the main menu notice appears. Compare works there.
+7. On RLO 1.0: Compare right after Apply reports every value set, and `factory_diplomas` is unchanged.
+8. All three rows show their captions: Apply, Put back and Compare.

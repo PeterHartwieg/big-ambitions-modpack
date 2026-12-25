@@ -81,7 +81,7 @@ if (originalIds.Intersect(new[] { 18, 19, 34 }).Any())
         "this RLO has courses of its own under ids 18, 19 and 34");
     Check((bool)bridge.GetMethod("IdsTakenBy", Any).Invoke(null, new object[] { rlo }), "the pack sees that RLO owns its diploma ids");
     var refusing = new Harmony("factorycheck");
-    string? refusal = null;
+    string refusal = null;
     try { bridge.GetMethod("Apply").Invoke(target, new object[] { refusing, rlo, hooks }); }
     catch (TargetInvocationException ex) { refusal = ex.InnerException?.Message; }
     Check(refusal != null && refusal.Contains("occupied") && ReferenceEquals(original, catalogue.GetValue(null))

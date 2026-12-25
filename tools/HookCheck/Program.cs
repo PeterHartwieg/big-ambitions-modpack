@@ -57,7 +57,7 @@ foreach (var type in patch.GetTypes().Where(t => patchInterface.IsAssignableFrom
     var taken = type.GetMethod("IdsTakenBy", BindingFlags.NonPublic | BindingFlags.Static);
     if (taken != null && (bool)taken.Invoke(null, new object[] { target }))
     {
-        string? refusal = null;
+        string refusal = null;
         try { type.GetMethod("Apply").Invoke(instance, new object[] { harmony, target, hooks }); }
         catch (TargetInvocationException ex) { refusal = ex.InnerException?.Message; }
         bool clean = !HarmonyLib.Harmony.GetAllPatchedMethods().Any(m => HarmonyLib.Harmony.GetPatchInfo(m).Owners.Contains(harmony.Id));

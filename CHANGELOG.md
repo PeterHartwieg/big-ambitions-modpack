@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.1 (25 December 2026)
+
+- New button: **Put back my settings from before the series settings**. **Apply HART series settings** now records what each option held before it changes it, and this button puts those values back, including for mods that aren't loaded. An option you changed yourself afterwards is left alone. Main menu only; restart the game afterwards. It can't undo a press made with 1.3.0 or earlier, which kept no record.
+- New button: **Compare my settings with the series**. It counts how many of the series values you have and lists the differences in `Player.log`. It changes nothing and also works in a game.
+- A series settings notice is no longer dropped because an earlier one is still on screen.
+- These are the Mod Pack Patch 0.6.0 changes, built into the pack. Don't install the patch next to the pack.
+- Not yet tested in the game. Only offline checks have run so far; in-game testing follows.
+
 ## 1.3.0 (25 December 2026)
 
 - Each save now remembers which pack mods it was played with. When you load it and a required one isn't running, or is older than before, a notice names it so you can leave without saving over what that mod added.

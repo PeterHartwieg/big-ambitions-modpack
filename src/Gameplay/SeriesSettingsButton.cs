@@ -7,20 +7,33 @@ using UI.Notification;
 
 namespace HardModePatch
 {
-    // "Apply HART series settings" on our options page. It runs only when pressed. For each value in
-    // Core/SeriesSettings.Options it finds the registered option by its owner's assembly and its id, writes the value the
-    // way the game's own option controls do (an int in PlayerPrefs under "m:<modId>:<optionId>", toggles 0 or 1), calls
-    // the option's OnValueChanged when the value changes, and logs it. It writes only at the main menu. Anything it can't find
-    // is skipped and listed. Then PlayerPrefs.Save and one notice asking for a restart, since mods read their options at start.
+    // The three series buttons on our options page: apply, put back, compare. Each runs only when pressed. They find the
+    // registered options by their owner's assembly and id and read and write them the way the game's own option
+    // controls do (an int in PlayerPrefs under "m:<modId>:<optionId>", toggles 0 or 1, then the option's OnValueChanged).
+    // What gets written, backed up and logged is decided in Core/SeriesProfile. Writing works only at the main menu.
     public static class SeriesSettingsButton
     {
         public const string NoticeKey = "hardmode_series_applied", PartialKey = "hardmode_series_applied_partial", FailedKey = "hardmode_series_failed", MainMenuKey = "hardmode_series_main_menu";
+        public const string RestoredKey = "hardmode_series_restored", RestoredPartialKey = "hardmode_series_restored_partial", NoBackupKey = "hardmode_series_no_backup",
+            RestoreFailedKey = "hardmode_series_restore_failed", RestoreMainMenuKey = "hardmode_series_restore_main_menu";
+        public const string MatchKey = "hardmode_series_match", DiffersKey = "hardmode_series_differs", CompareFailedKey = "hardmode_series_compare_failed";
 
-        sealed class Live
+        sealed class Prefs : ISettingsStore
         {
-            public FoundOption Found;
-            public ModOption Option;
-            public ModOptions Page;
+            public bool Has(string key) { return UnityEngine.PlayerPrefs.HasKey(key); }
+            public int GetInt(string key) { return UnityEngine.PlayerPrefs.GetInt(key); }
+            public void SetInt(string key, int value) { UnityEngine.PlayerPrefs.SetInt(key, value); }
+            public string GetString(string key) { return UnityEngine.PlayerPrefs.GetString(key, ""); }
+            public void SetString(string key, string value) { UnityEngine.PlayerPrefs.SetString(key, value); }
+            public void Delete(string key) { UnityEngine.PlayerPrefs.DeleteKey(key); }
+            public void Save() { UnityEngine.PlayerPrefs.Save(); }
+        }
+
+        sealed class PlayerLog : IProfileLog
+        {
+            public void Info(string message) { Log.Info(message); }
+            public void Warn(string message) { Log.Warn(message); }
+            public void Error(string message) { Log.Error(message); }
         }
 
         static string OwnerOf(Delegate callback)
@@ -41,9 +54,9 @@ namespace HardModePatch
 
         // Every persisted toggle, slider and dropdown the game has registered, with the assembly that registered it.
         // An option without a callback takes the owner of its page's other options.
-        static List<Live> Registered()
+        static List<LiveOption> Registered()
         {
-            var found = new List<Live>();
+            var found = new List<LiveOption>();
             foreach (var entry in OptionsService.RegisteredEntries)
             {
                 var page = entry.Value;
@@ -59,7 +72,9 @@ namespace HardModePatch
                     if (option is ToggleOption) seen = new FoundOption(owner, entry.Key, option.Id, OptionKind.Toggle, 0, 1);
                     else if (slider != null) seen = new FoundOption(owner, entry.Key, option.Id, OptionKind.Slider, slider.Min, slider.Max);
                     else if (dropdown != null) seen = new FoundOption(owner, entry.Key, option.Id, OptionKind.Dropdown, 0, dropdown.ChoiceKeys.Length - 1);
-                    if (seen != null) found.Add(new Live { Found = seen, Option = option, Page = page });
+                    if (seen == null) continue;
+                    var current = option;
+                    found.Add(new LiveOption(seen, Default(option), value => Invoke(current, value)));
                 }
             }
             return found;
@@ -108,6 +123,14 @@ namespace HardModePatch
             return RealLifeOverhaulPatch.OffOnRlo1 || RealLifeOverhaulPatch.IdsTakenBy(rlo);
         }
 
+        // The series values for the loaded RLO: on 1.0.x without factory_diplomas and with its split offence toggles.
+        static IList<SeriesOption> Wanted(List<LiveOption> registered)
+        {
+            bool diplomasOff = DiplomasOff();
+            if (diplomasOff) Log.Info(RloLine.SeriesDiplomasOff);
+            return RloLine.SeriesOptions(registered.Select(r => r.Found).ToList(), diplomasOff);
+        }
+
         // The main menu is open: its controller is registered (the game's InstanceBehavior singleton, unregistered on
         // destroy). SaveGameManager.Current is no guide, since the game keeps the last save there after returning.
         static bool MainMenuOpen() { return MainMenuController.IsInitialized; }
@@ -122,85 +145,77 @@ namespace HardModePatch
             }
         }
 
-        public static void Apply()
+        public static void Apply() { Guarded(FailedKey, RunApply); }
+        public static void Restore() { Guarded(RestoreFailedKey, RunRestore); }
+        public static void Compare() { Guarded(CompareFailedKey, RunCompare); }
+
+        static void Guarded(string failedKey, Action run)
         {
             if (!GameplayFeatures.Active) return;
-            try { Run(); }
+            try { run(); }
             catch (Exception ex)
             {
                 Log.Error("Series settings: stopped: " + ex);
-                Notice(FailedKey);
+                Notice(failedKey);
             }
         }
 
-        static void Run()
+        // In a game the Mods page runs every option's callback with the stored value each time it is opened, and some
+        // callbacks act on the loaded save at once (RLO's clothes rule is kept per save, HMP's rules start charging).
+        // So the buttons write only at the main menu.
+        static bool RefusedInGame(string noticeKey)
         {
-            // In a game the Mods page runs every option's callback with the stored value each time it is opened, and some
-            // callbacks act on the loaded save at once (RLO's clothes rule is kept per save, HMP's rules start charging).
-            // So the button writes only at the main menu.
-            if (!AtMainMenu())
-            {
-                Log.Info("Series settings: not at the main menu; nothing written. Press the button at the main menu.");
-                Notice(MainMenuKey);
-                return;
-            }
-            int changed = 0, same = 0;
-            var skipped = new List<string>();
-            List<Live> registered;
-            try { registered = Registered(); }
-            catch (Exception ex) { Log.Error("Series settings: could not read the registered mod options, nothing written: " + ex); Notice(FailedKey); return; }
-            var foundList = registered.Select(r => r.Found).ToList();
-            bool diplomasOff = DiplomasOff();
-            var options = RloLine.SeriesOptions(foundList, diplomasOff);
+            if (AtMainMenu()) return false;
+            Log.Info("Series settings: not at the main menu; nothing written. Press the button at the main menu.");
+            Notice(noticeKey);
+            return true;
+        }
+
+        // No page is registered again after writing: that rebuilds every mod's controls and fires all their callbacks. An
+        // open Mods page shows the new values once it is opened again.
+        static void RunApply()
+        {
+            if (RefusedInGame(MainMenuKey)) return;
+            var registered = Registered();
+            var options = Wanted(registered);
             Log.Info("Series settings: applying " + options.Count + " values.");
-            if (diplomasOff) Log.Info(RloLine.SeriesDiplomasOff);
-            foreach (var wanted in options)
-            {
-                string reason;
-                var found = SeriesSettings.Pick(wanted, foundList, out reason);
-                if (found == null)
-                {
-                    skipped.Add(wanted.Label);
-                    Log.Warn("Series settings: skipped " + wanted.Label + ": " + reason + ".");
-                    continue;
-                }
-                var option = registered.First(r => ReferenceEquals(r.Found, found)).Option;
-                string key = SeriesSettings.PrefKey(found.ModId, found.Id);
-                try
-                {
-                    bool stored = UnityEngine.PlayerPrefs.HasKey(key);
-                    int before = stored ? UnityEngine.PlayerPrefs.GetInt(key) : Default(option);
-                    if (before == wanted.Value)
-                    {
-                        // Stored even when it is the mod's default, so a later default change doesn't move it.
-                        if (!stored) UnityEngine.PlayerPrefs.SetInt(key, wanted.Value);
-                        same++;
-                        Log.Info("Series settings: " + wanted.Label + " already " + wanted.Value + (stored ? "." : " (the default, now stored)."));
-                        continue;
-                    }
-                    UnityEngine.PlayerPrefs.SetInt(key, wanted.Value);
-                    Invoke(option, wanted.Value);
-                    changed++;
-                    Log.Info("Series settings: " + wanted.Label + " " + before + " -> " + wanted.Value + " (" + wanted.Why + ").");
-                }
-                catch (Exception ex)
-                {
-                    skipped.Add(wanted.Label);
-                    Log.Error("Series settings: " + wanted.Label + " failed after writing " + key + ": " + ex.Message);
-                }
-            }
-            try { UnityEngine.PlayerPrefs.Save(); }
-            catch (Exception ex) { Log.Error("Series settings: PlayerPrefs.Save failed; the values hold until the game quits normally: " + ex.Message); }
-            // No page is registered again: that rebuilds every mod's controls and fires all their callbacks. An open
-            // Mods page shows the new values once it is opened again.
-            Log.Info("Series settings: " + changed + " changed, " + same + " already set, " + skipped.Count + " skipped"
-                + (skipped.Count > 0 ? " (" + string.Join(", ", skipped.ToArray()) + ")" : "") + ". Restart the game to use them.");
-            Notice(skipped.Count > 0 ? PartialKey : NoticeKey);
+            var result = SeriesProfile.Apply(options, registered, new Prefs(), new PlayerLog());
+            Log.Info("Series settings: " + result.Changed + " changed, " + result.Same + " already set, " + result.Skipped.Count + " skipped"
+                + Names(result.Skipped) + ". Restart the game to use them.");
+            Notice(result.Skipped.Count > 0 ? PartialKey : NoticeKey);
         }
 
-        static void Notice(string key)
+        static void RunRestore()
         {
-            try { Notifications.Show(NotificationType.Info, key, null, 15f, "HmpSeriesSettings", null, true, false); }
+            if (RefusedInGame(RestoreMainMenuKey)) return;
+            var registered = Registered();
+            Log.Info("Series settings: putting back the settings from before the button.");
+            var result = SeriesProfile.Restore(registered, new Prefs(), new PlayerLog());
+            if (result.Unreadable) { Notice(RestoreFailedKey); return; }
+            Log.Info("Series settings: " + result.Changed + " put back, " + result.Same + " stored defaults cleared, " + result.Kept + " changed since and left alone, "
+                + result.Skipped.Count + " failed" + Names(result.Skipped) + ". Restart the game to use them.");
+            if (result.Total == 0) { Notice(NoBackupKey); return; }
+            Notice(result.Skipped.Count > 0 ? RestoredPartialKey : RestoredKey, "count", result.Changed, "kept", result.Kept, "failed", result.Skipped.Count);
+        }
+
+        static void RunCompare()
+        {
+            var registered = Registered();
+            var result = SeriesProfile.Compare(Wanted(registered), registered, new Prefs(), new PlayerLog());
+            Log.Info("Series settings: compared; " + result.Same + " of " + result.Total + " match, " + result.Changed + " differ, " + result.Skipped.Count + " not found.");
+            Notice(result.Same == result.Total ? MatchKey : DiffersKey, "same", result.Same, "total", result.Total, "different", result.Changed, "missing", result.Skipped.Count);
+        }
+
+        static string Names(List<string> labels) { return labels.Count > 0 ? " (" + string.Join(", ", labels.ToArray()) + ")" : ""; }
+
+        // The game drops a notice while one with the same identifier is still shown, so the identifier carries the key
+        // and the numbers: another button's result, or a new count, always shows.
+        static void Notice(string key, params object[] data)
+        {
+            var values = new Dictionary<string, string>();
+            for (int i = 0; i + 1 < data.Length; i += 2) values[(string)data[i]] = data[i + 1].ToString();
+            string id = "Hmp_" + key + string.Concat(values.Values.Select(v => "_" + v).ToArray());
+            try { Notifications.Show(NotificationType.Info, key, values.Count > 0 ? values : null, 15f, id, null, true, false); }
             catch (Exception ex) { Log.Error("Could not show the series settings notice: " + ex.Message); }
         }
     }
