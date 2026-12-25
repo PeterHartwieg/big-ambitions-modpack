@@ -11,6 +11,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
     <ProjectReference Include="../Core/HARTModPack.Core.csproj" />
     <None Include="../modpack.json" Link="modpack.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../workshop/DESCRIPTION.bbcode.txt" Link="workshop/DESCRIPTION.bbcode.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../config/Locales/*.json" Link="Locales/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

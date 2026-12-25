@@ -12,7 +12,7 @@ Supports reviewed RLO 0.50.0 and Real Life Overhaul 1.0.x. Includes the default-
 
 **Mod folder:** `HARTModPack` from `build/HARTModPack-1.3.1.zip`. One root DLL, pinned Harmony under Dependencies, one preview.png. Remove a temporary ModsLocal upload copy before subscribing to the Workshop copy.
 
-**Description:** paste [DESCRIPTION.bbcode.txt](DESCRIPTION.bbcode.txt). The published Thriving Rivals (3825350971) and City Performance (3825351532) IDs are filled in. These two mods remain separate required items.
+**Description:** paste [DESCRIPTION.bbcode.txt](DESCRIPTION.bbcode.txt). The published Thriving Rivals (3825350971) and City Performance (3825351532) IDs are filled in. These two mods remain separate required items. Steam rejects descriptions of 8000 UTF-8 bytes or more, so keep the file under that (`wc -c`). `tests/WorkshopDescriptionTests.cs` checks it.
 
 **Change note:** paste [CHANGENOTE-1.3.1.bbcode.txt](CHANGENOTE-1.3.1.bbcode.txt).
 
