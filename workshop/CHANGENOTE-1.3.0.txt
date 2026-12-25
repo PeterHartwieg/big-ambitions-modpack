@@ -1,0 +1,6 @@
+HART. Mod Pack 1.3.0
+
+- Each save now remembers which pack mods it was played with. When you load it and a required one isn't running, or is older than before, a notice names it so you can leave without saving over what that mod added.
+- Player.log lists every pack mod that changed since the save was last made, including updates to mods that don't show a version.
+- A save made before 1.3.0 loads without a notice and gets its record the next time you save.
+- The save check has only been checked offline so far. In-game testing is pending and follows after 29 December 2026. Back up a save you care about before updating.
