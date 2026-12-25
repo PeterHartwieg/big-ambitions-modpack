@@ -16,6 +16,7 @@ namespace HARTModPack.Core
         public string ModId;
         public string InformationalVersion;
         public Version AssemblyVersion;
+        public string Build;    // the DLL's module version ID; differs between any two builds
     }
 
     // A Workshop item from the game's subscribed-mods listing.
@@ -53,6 +54,7 @@ namespace HARTModPack.Core
         public PackMember Member;
         public MemberState State;
         public string Version;
+        public string Build;
         public VersionVerdict Verdict = VersionVerdict.NotExposed;
         public bool FromWorkshop;
         public bool FromLocal;
@@ -80,6 +82,7 @@ namespace HARTModPack.Core
                 // With both copies on, the game loads one DLL for the name, the first copy it discovered (the Workshop one).
                 var first = copies.FirstOrDefault(c => c.Source == ModSource.Workshop) ?? copies[0];
                 status.Version = TestedVersions.Exposed(first.InformationalVersion, first.AssemblyVersion);
+                status.Build = first.Build;
                 status.Verdict = TestedVersions.Check(member.AssemblyName, status.Version);
                 return status;
             }

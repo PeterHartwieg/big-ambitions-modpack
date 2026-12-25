@@ -200,6 +200,11 @@ namespace HARTModPack
             if (Show(text(), seconds, onClick) && onShown != null) onShown();
         }
 
+        public static void NotifyPlayer(string text)
+        {
+            if (instance != null) instance.StartCoroutine(Notify(() => text, 30f, null, null));
+        }
+
         static bool Show(string text, float seconds, Action onClick)
         {
             try

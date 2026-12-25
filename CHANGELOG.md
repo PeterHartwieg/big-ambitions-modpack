@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Each save now remembers which pack mods it was played with. When you load it and a required one isn't running, or is older than before, a notice names it so you can leave without saving over what that mod added.
+- Player.log lists every pack mod that changed since the save was last made, including updates to mods that don't show a version.
+
 ## 1.2.0 (13 November 2026)
 
 - The pack now works with Real Life Overhaul 1.0.x.

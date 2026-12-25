@@ -66,15 +66,7 @@ namespace HARTModPack
                         snapshot.AwaitingRestart.Add(assembly.GetName().Name);
                         continue;
                     }
-                    var info = (AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(assembly, typeof(AssemblyInformationalVersionAttribute));
-                    snapshot.Loaded.Add(new LoadedCopy
-                    {
-                        AssemblyName = assembly.GetName().Name,
-                        Source = workshop ? ModSource.Workshop : ModSource.Local,
-                        ModId = entry.ModId,
-                        InformationalVersion = info == null ? null : info.InformationalVersion,
-                        AssemblyVersion = assembly.GetName().Version,
-                    });
+                    snapshot.Loaded.Add(CopyOf(entry));
                 }
             }
 
@@ -112,6 +104,36 @@ namespace HARTModPack
             if (ModDiscoveryRegistry.Entries.TryGetValue(ModActivationScope.Initialization, out entries))
                 foreach (var entry in entries) if (entry != null && !string.IsNullOrEmpty(entry.ModId)) ids.Add(entry.ModId);
             return ids;
+        }
+
+        static LoadedCopy CopyOf(DiscoveredModEntry entry)
+        {
+            Assembly assembly = entry.EntryType.Assembly;
+            var info = (AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(assembly, typeof(AssemblyInformationalVersionAttribute));
+            return new LoadedCopy
+            {
+                AssemblyName = assembly.GetName().Name,
+                Source = IsWorkshopId(entry.ModId) ? ModSource.Workshop : ModSource.Local,
+                ModId = entry.ModId,
+                InformationalVersion = info == null ? null : info.InformationalVersion,
+                AssemblyVersion = assembly.GetName().Version,
+                Build = assembly.ManifestModule.ModuleVersionId.ToString("N"),
+            };
+        }
+
+        static readonly Dictionary<string, LoadedCopy> runningCopies = new Dictionary<string, LoadedCopy>(StringComparer.OrdinalIgnoreCase);
+
+        // The mods the game has started and not stopped, or null when one of them can't be identified. The game's list of
+        // discovered mods is empty while it rescans (after a file change, when its window regains focus), and a save can
+        // happen then. So the started IDs decide, and each one's DLL is remembered from an earlier scan.
+        public static List<LoadedCopy> Running()
+        {
+            var ids = new HashSet<string>(ModLifecycleLoader.ActiveModIdsByScope.Values.SelectMany(v => v), StringComparer.OrdinalIgnoreCase);
+            foreach (string id in runningCopies.Keys.Where(k => !ids.Contains(k)).ToList()) runningCopies.Remove(id);
+            foreach (var entry in ModDiscoveryRegistry.Entries.Values.SelectMany(v => v))
+                if (entry != null && entry.EntryType != null && entry.ModId != null && ids.Contains(entry.ModId) && !runningCopies.ContainsKey(entry.ModId))
+                    runningCopies[entry.ModId] = CopyOf(entry);
+            return runningCopies.Count == ids.Count ? runningCopies.Values.ToList() : null;
         }
 
         // Assembly names of the mod folders in ModsLocal, read from DLL metadata without loading anything.
