@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 (25 December 2026)
 
 - Each save now remembers which pack mods it was played with. When you load it and a required one isn't running, or is older than before, a notice names it so you can leave without saving over what that mod added.
 - Player.log lists every pack mod that changed since the save was last made, including updates to mods that don't show a version.
+- Not yet tested in the game. Peter approved shipping 1.3.0 on 25 December 2026 without independent rig proof. That in-game proof is pending as a follow-up after 29 December 2026.
 
 ## 1.2.0 (13 November 2026)
 
