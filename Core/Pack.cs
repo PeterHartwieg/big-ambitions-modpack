@@ -22,7 +22,7 @@ namespace HARTModPack.Core
 
     public static class Pack
     {
-        public const string Version = "1.3.0";
+        public const string Version = "1.3.1";
         public const string SettingsModTitle = "HART. Mod Pack";
         public const string SettingsButton = "Apply HART series settings";
 

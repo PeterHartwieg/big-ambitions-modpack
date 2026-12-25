@@ -190,3 +190,7 @@ Review round 5: Opus 5.5, GPT 6 Astra and GPT 6.1 Sol all approve (049f085), wit
 ## Utility closure descriptions (23 October 2026)
 
 `UtilityClosureReasonPatch` post-processes the game's `TasksUI.GetTodoDescription` for the generic business-closed alert. Default-on option `utility_closure_reasons`; pure reason mapping and expiry policy in `Core/UtilityClosureReason`. Reviewed RLO 0.49.0 only, with shape checks for every read field. The adapter requires the current loaded, enabled, healthy UtilitiesDirector, a player-held closed registration, an unexpired Utilities-owned closure and a recognized recorded reason. It preserves the business-name prefix and another mod's specific message. No save/account/task/closure mutations.
+
+## Undo and compare for the series settings (25 December 2026, Mod Pack 1.3.1)
+
+Ported from Mod Pack Patch 0.6.0. The apply button overwrote its options in four mods with no way back except reading `Player.log`. It now backs up what it replaces, and two buttons put those values back and compare the current ones with the series. The logic moved from `src/Gameplay/SeriesSettingsButton` to `Core/Gameplay/SeriesProfile` and `SeriesBackup`, behind a small store interface, so it is tested without the game. Rules and the pending in-game check: [series settings](series-settings.md). Not run in the game.

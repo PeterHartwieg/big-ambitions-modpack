@@ -1,0 +1,9 @@
+[b]HART. Mod Pack 1.3.1[/b]
+
+[list]
+[*]New button: Put back my settings from before the series settings. It undoes Apply HART series settings, including for mods that aren't loaded. Options you changed yourself afterwards are left alone. Main menu only; restart the game afterwards. It can't undo a press made with 1.3.0 or earlier, which kept no record.
+[*]New button: Compare my settings with the series. It counts how many of the series values you have and lists the differences in Player.log. It changes nothing and also works in a game.
+[*]A series settings notice is no longer dropped because an earlier one is still on screen.
+[*]These changes haven't been tested in-game yet. In-game testing follows.
+[*]Known issue: the Hyperreal map-return fix doesn't work with the latest POLYMODS HYPERREAL update yet.
+[/list]

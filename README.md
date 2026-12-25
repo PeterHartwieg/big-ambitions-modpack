@@ -1,8 +1,8 @@
 # HART. Mod Pack
 
-The Workshop item for the mods of the HART modded series of Big Ambitions. Its Workshop page lists every pack member under Steam's Required items. It includes the series settings, gameplay rules and compatibility fixes from HardModePatch 0.5.0, finds the members, turns on the ones the game left off, and reports missing or untested members.
+The Workshop item for the mods of the HART modded series of Big Ambitions. Its Workshop page lists every pack member under Steam's Required items. It includes the series settings, gameplay rules and compatibility fixes from HardModePatch 0.5.0 and the series settings buttons from its 0.6.0, finds the members, turns on the ones the game left off, and reports missing or untested members.
 
-Version 1.3.0, built for game build 3682. One HARTModPack.dll and one settings page. Gameplay uses checksum-pinned Harmony; scenario and diploma records keep their original save keys.
+Version 1.3.1, built for game build 3682. One HARTModPack.dll and one settings page. Gameplay uses checksum-pinned Harmony; scenario and diploma records keep their original save keys.
 
 Supports reviewed RLO 0.50.0 and any RLO 1.0.x release (1.0.5 is the reviewed exemplar; other 1.0.x releases are accepted by version and each feature checks its own hooks). On RLO 1.0 the factory diplomas stay off, because RLO 1.0 uses their course ids 18, 19 and 34 for its own building-trade courses. [The per-target review](docs/rlo-compatibility.md) records signatures, IL comparisons and offline checks. **Mute RLO night chirping** defaults on and the series preset enables it. It mutes only RLO’s generated cricket layer; switching it off restores normal sound without restarting or changing RLO’s settings.
 
@@ -27,7 +27,15 @@ See [the merge and migration notes](docs/merge-1.1.0.md). If HardModePatch.dll i
 
 The tested versions live in `Core/TestedVersions.cs`: Real Life Overhaul 0.45.0, 0.49.0, 0.50.0, 1.0.5 and any 1.0.x (`1.0.*`), HART. Thriving Rivals 0.2.0, City Performance 0.5.0, Campaign Objectives 1.2.0 and 1.2.1, HART Free Camera 1.1.0 and 1.1.1. These are the builds this release goes out with; the evidence section says which have run together in the game. The check reads each member's informational version, else its assembly version. Most other members report 0.0.0.0, which says nothing, so they are never flagged.
 
-**Mods page.** Settings > Mods > HART. Mod Pack includes the series button and all 23 gameplay toggles, followed by a summary, a "Check again" button and one line per member with its state, version and source. The lines change at runtime while the game's option labels are localisation keys, so the mod writes them as a small locale table to `HARTModPack/StatusLocale/` in the game's data folder and registers it with the game. The page is rebuilt only when a line changes, because a rebuild while the page is open re-runs every mod's option controls, as opening the page does. So "Check again" shows no change when nothing changed. Every line also goes to `Player.log`. A startup mod that a later rescan discovers (the game rescans when its window regains focus after a file change) shows as waiting for a restart, not as on.
+**Mods page.** Settings > Mods > HART. Mod Pack includes the three series buttons and all 23 gameplay toggles, followed by a summary, a "Check again" button and one line per member with its state, version and source. The lines change at runtime while the game's option labels are localisation keys, so the mod writes them as a small locale table to `HARTModPack/StatusLocale/` in the game's data folder and registers it with the game. The page is rebuilt only when a line changes, because a rebuild while the page is open re-runs every mod's option controls, as opening the page does. So "Check again" shows no change when nothing changed. Every line also goes to `Player.log`. A startup mod that a later rescan discovers (the game rescans when its window regains focus after a file change) shows as waiting for a restart, not as on.
+
+**Applies, undoes and compares the series settings.** Three buttons under Settings > Mods > HART. Mod Pack > HART series settings:
+
+- **Apply HART series settings** sets the values the series plays with and logs every change in `Player.log`. It works at the main menu only; restart the game afterwards.
+- **Put back my settings from before the series settings** undoes the one above: every option goes back to the value it had, or to its mod's default if nothing was stored. An option you changed yourself after applying stays as you set it. It works at the main menu only, and only for values applied by 1.3.1 or later.
+- **Compare my settings with the series** shows how many of the series values you have and lists the differences in `Player.log`. It changes nothing and also works in a game.
+
+All three stay off while HardModePatch.dll is loaded. [The full list of values and the exact rules](docs/series-settings.md).
 
 **Checks each save against the mods it was played with.** Every save made with the pack records which pack members were running, with their version and build, in its own save line (`hartmodpack:members`). When a save loads, the pack compares that record with the members running now:
 
@@ -56,10 +64,10 @@ The member checker uses public classes in the game's own assemblies; `tools/chec
 | `ModManifest.GetIds()` | Telling an empty Steam answer (timeout) from no subscriptions. | Medium, `ModsInternal`. |
 | `Object.FindAnyObjectByType<ModsPanel>()`, `<UploadModPanel>()` | Waiting while the Mods panel or the Mod Creator is open. | Low to medium: if the panel's object stays active when closed, turning on waits for good, after one line in `Player.log`. |
 | `OptionsService.Register`, `.RemoveModOptions`, `ModOptions` | The Mods page. | Low, the documented mod API. |
-| `ModOptionsButtonControl.Initialize(ModOption)`, native caption child, `TextLocalizationComponent.SetData`, localization properties, `Behaviour.enabled`, `TMP_Text.text` | Localize this pack's two button captions, which build 3682 leaves as prefab placeholders. Clear leftover formatting on clones or a prefab component, retain localization on language changes, and restore the prior caption when our control is rebound to another option. | Medium. Scoped by callback assembly and label; each distinct caption failure logs once. Native screenshot acceptance required. |
+| `ModOptionsButtonControl.Initialize(ModOption)`, native caption child, `TextLocalizationComponent.SetData`, localization properties, `Behaviour.enabled`, `TMP_Text.text` | Localize this pack's four button captions, which build 3682 leaves as prefab placeholders. Clear leftover formatting on clones or a prefab component, retain localization on language changes, and restore the prior caption when our control is rebound to another option. | Medium. Scoped by callback assembly and label; each distinct caption failure logs once. Native screenshot acceptance required. |
 | `LocalizorManager.RegisterExternalLocalization`, `.UnregisterExternalLocalization`, `.LoadedLocale` | The changing status lines. | Low to medium. If it breaks, the page shows keys instead of text and `Player.log` still has the lines. |
 | `Notifications.Show`, `Notifications.onShow` | The notices. A notice waits until the game has a notification list. | Low. |
-| `PlayerPrefs`, `Application.persistentDataPath` | Remembering hidden notices and turned-on items; the locale folder. | Low. |
+| `PlayerPrefs` (including `DeleteKey`), `Application.persistentDataPath` | Remembering hidden notices and turned-on items; reading, writing and putting back the series settings and their backup; the locale folder. | Low. |
 | `ModOptions.AddToggle`, `AddSplitter`; `OptionsService.RegisteredEntries`, option callbacks; `MainMenuController.IsInitialized` | Integrated rule controls and the main-menu-only 75-value preset. | Medium. Offline SettingsCheck checks real option IDs and page resolution. |
 | `CustomGameOptionsHandler`, `CustomGamePanel`, `GameVariables` | Series custom-game prefill. | Medium. Every hook/field checked by SettingsCheck. |
 | `SaveGameManager.New`, `GlobalEvents.InvokeOnGameLoaded`, bank and calendar classes | Indebted scenario and retained save markers. | High. ScenarioCheck and native save acceptance required. |
@@ -81,14 +89,14 @@ The behaviour these calls rely on, from reading the decompile of build 3682 (22 
 ## Build and test
 
 - `dotnet test tests/HARTModPack.Core.Tests.csproj`: the pure rules in `Core/`.
-- `tools/build.sh`: runs the tests, compiles `HARTModPack.dll` with the .NET SDK's C# compiler against the game's assemblies, and packages `build/HARTModPack/`, `build/HARTModPack-1.3.0.zip` and their SHA-256 files. Game DLLs come from `BA_GAME_DLLS`, else `../big-ambitions-hard-mode-patch/build/game-dlls`.
+- `tools/build.sh`: runs the tests, compiles `HARTModPack.dll` with the .NET SDK's C# compiler against the game's assemblies, and packages `build/HARTModPack/`, `build/HARTModPack-1.3.1.zip` and their SHA-256 files. Game DLLs come from `BA_GAME_DLLS`, else `../big-ambitions-hard-mode-patch/build/game-dlls`.
 - `tools/check-api.sh [Managed folder]`: resolves every game reference in the built DLL, and the members it reads by reflection, against the build 3682 Windows DLLs and, when present, this Mac's Steam install.
 - `dotnet run --project tools/SaveCheck -- <game Managed folder> build/HARTModPack/HARTModPack.dll`: runs the built save check against the game's own event, save and mod-list classes. `tools/check-all.sh` includes it.
 - `dotnet run --project tools/VersionProbe -- <ModsLocal or Workshop content folder>`: prints each mod's assembly name and versions, for updating the tested-version table.
 
 ## Evidence
 
-**1.3.0:** offline validation only. Peter approved shipping it on 25 December 2026 without independent in-game rig proof; that proof is pending as a follow-up after 29 December 2026. **1.2.0:** offline validation only (checked offline 13 November 2026); in-game acceptance on RLO 1.0.x is pending. **1.1.1:** offline validation only; new native acceptance remains pending. The dated checks below used the earlier separate DLLs.
+**1.3.1:** offline validation only. The put-back and compare buttons and the notice fix have not been tested in the game yet; in-game testing follows. **1.3.0:** offline validation only. Peter approved shipping it on 25 December 2026 without independent in-game rig proof; that proof is pending as a follow-up after 29 December 2026. **1.2.0:** offline validation only (checked offline 13 November 2026); in-game acceptance on RLO 1.0.x is pending. **1.1.1:** offline validation only; new native acceptance remains pending. The dated checks below used the earlier separate DLLs.
 
 **Offline, 13 November 2026, RLO 1.0.5:** the pack accepts the 1.0.5 release DLL (`0c4b4aea5c339f91`) for running costs, offices need internet, owner job pay, the hotel rule, BizMan reasons and the night chirping mute. Factory diplomas stay off on 1.0.5, and the diploma hold no longer copies RLO's own courses under ids 18, 19 and 34. `tools/check-all.sh` passed against 1.0.5 and a one-byte-altered copy; 0.50.0 and the companion build still pass. See [the review of 1.0.5](docs/rlo-compatibility.md#review-of-105-13-november-2026).
 
@@ -96,8 +104,9 @@ The behaviour these calls rely on, from reading the decompile of build 3682 (22 
 
 - Pending in game: RLO 1.0.5 next to the pack with the RLO interface off and on, the Mods page captions in both, BizMan reasons, a night of office IT and equipment bills, and the series button.
 
-- Pending in game: after a restart, the Mods page buttons read "Apply" and "Check again" instead of "YOUR TEXT HERE".
+- Pending in game: after a restart, the Mods page buttons read "Apply", "Put back", "Compare" and "Check again" instead of "YOUR TEXT HERE".
 - Pending in game: Apply HART series settings at the main menu, once cold and once after quitting a loaded save, leaves no "Happiness rebalance switch" error in `Player.log`.
+- Pending in game (1.3.1 series buttons): the steps in [series settings](docs/series-settings.md#in-game-check-for-the-buttons-pending), including two notices on screen at once. Offline: Core tests and SettingsCheck only.
 - Pending in game (1.3.0 save check): the notice and the "Save check:" lines after loading a save with a required member switched off, with one that fails to start, with one whose city part alone fails, and with an older version; no notice with the same members; the record surviving a real save, reload and midnight save. Offline: Core tests and SaveCheck only.
 
 Caption acceptance also needs page rebuilds, language changes and RLO key-binding rows: cloned rows inherit localization components but do not inherit the original control's weak-table tracking.

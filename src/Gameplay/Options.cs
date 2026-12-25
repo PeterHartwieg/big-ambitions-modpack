@@ -50,6 +50,8 @@ namespace HardModePatch
         {
             options.AddSplitter().AddHeader("hardmode_series_header");
             options.AddButton(HARTModPack.Core.ButtonCaptions.ApplyLabelKey, SeriesSettingsButton.Apply);
+            options.AddButton(HARTModPack.Core.ButtonCaptions.RestoreLabelKey, SeriesSettingsButton.Restore);
+            options.AddButton(HARTModPack.Core.ButtonCaptions.CompareLabelKey, SeriesSettingsButton.Compare);
             AddRule(options, Rules.SeriesPrefill);
             if (!CustomGamePrefill.Available) options.AddHeader("hardmode_series_prefill_unavailable");
             options.AddSplitter().AddHeader("hardmode_scenario_header");

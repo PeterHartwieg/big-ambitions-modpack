@@ -78,6 +78,37 @@ foreach (var r in rows.Where(r => r.Owner == "HARTModPack"))
     Check(Line(r.Owner, r.Id) == "HART. Mod Pack " + r.Id + " -> m:3830000000:" + r.Id + " = " + r.Value, "HMP: " + r.Id + " = " + r.Value);
 Check(rows.Where(r => r.Owner == "RealLifeOverhaul").All(r => Line(r.Owner, r.Id).EndsWith("skipped, Real Life Overhaul isn't loaded or has no options")), "RLO not registered here: every RLO value is skipped and named, nothing guessed");
 
+// 2b. Apply, compare and put back on those real pages, against an in-memory store instead of PlayerPrefs.
+var page = entries["3830000000"]!;
+var buttons = ((IEnumerable)page.GetType().GetProperty("Options")!.GetValue(page)!).Cast<object>().Count(o => o.GetType().Name == "ButtonOption");
+Check(buttons == 3, "The pack's page has the apply, put back and compare buttons");
+var captionFor = patch.GetType("HARTModPack.Core.ButtonCaptions", true)!.GetMethod("KeyFor")!;
+var captionKeys = ((IEnumerable)page.GetType().GetProperty("Options")!.GetValue(page)!).Cast<object>().Where(o => o.GetType().Name == "ButtonOption")
+    .Select(o => (string)captionFor.Invoke(null, new[] { o.GetType().GetProperty("Label")!.GetValue(o) })).ToList();
+Check(captionKeys.All(k => k != null) && captionKeys.Distinct().Count() == 3, "each of the three buttons has its own caption");
+var profile = P("Core.SeriesProfile");
+var store = DispatchProxy.Create(P("Core.ISettingsStore"), typeof(MemoryStore));
+var values = ((MemoryStore)store).Values;
+var log = DispatchProxy.Create(P("Core.IProfileLog"), typeof(PrintLog));
+var live = P("SeriesSettingsButton").GetMethod("Registered", Any)!.Invoke(null, null)!;
+(int Changed, int Same, int Kept, int Skipped) Run(string method)
+{
+    object[] arguments = method == "Restore" ? new[] { live, store, log } : new[] { table, live, store, log };
+    var result = profile.GetMethod(method)!.Invoke(null, arguments)!;
+    return ((int)F(result, "Changed"), (int)F(result, "Same"), (int)F(result, "Kept"), ((ICollection)F(result, "Skipped")).Count);
+}
+int rloRows = rows.Count(r => r.Owner == "RealLifeOverhaul"), here = rows.Count - rloRows;
+const string Wholesale = "m:Dynamic Rivals:wholesale_rival_count", Preset = "m:C:/ModsLocal/HARTRivalBalance:rival_preset", Rent = "m:3830000000:rent_rebalance";
+values[Wholesale] = 3; values[Preset] = 2; values[Rent] = 1; values["m:someone:else"] = 9;
+var original = new Dictionary<string, object>(values);
+bool Same(Dictionary<string, object> a, Dictionary<string, object> b) => a.Count == b.Count && a.All(v => b.TryGetValue(v.Key, out var other) && Equals(other, v.Value));
+var differs = Run("Compare");
+Check(differs.Changed > 3 && differs.Changed + differs.Same == here && differs.Skipped == rloRows && Same(original, values), "compare: " + differs.Changed + " of " + here + " options here differ, RLO's " + rloRows + " are not found, nothing written");
+Run("Apply");
+Check((int)values[Wholesale] == 0 && (int)values[Preset] == 1 && (int)values[Rent] == 0 && Run("Compare").Same == here, "apply: every option registered here holds the series value");
+var back = Run("Restore");
+Check(back.Kept == 0 && back.Skipped == 0 && Same(original, values), "put back: the store is exactly as it was before the button, backup removed");
+
 var rlo = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[2]));
 if (rlo.GetType("RealLifeOverhaul.Careers.CourseDef", false) != null && Strings(Path.GetFullPath(args[2])).Contains("offence_red_light"))
 {
@@ -102,6 +133,22 @@ if (rlo.GetType("RealLifeOverhaul.Careers.CourseDef", false) != null && Strings(
     Check(!onRlo1.Any(l => l.StartsWith("HART. Mod Pack factory_diplomas")) && onRlo1.Contains((string)P("Core.RloLine").GetField("SeriesDiplomasOff")!.GetRawConstantValue()!),
         "RLO 1.0: the button leaves factory_diplomas alone and says it is off on RLO 1.0");
     Check(!onRlo1.Any(l => l.Contains(": skipped,")), "RLO 1.0 with its option set: nothing skipped, so no 'some options weren't found' notice");
+    // The buttons use RLO 1.0's own list of values, so a full set compares as a match there too.
+    var fullLive = P("SeriesSettingsButton").GetMethod("Registered", Any)!.Invoke(null, null)!;
+    var rlo1Wanted = P("SeriesSettingsButton").GetMethod("Wanted", Any)!;
+    var logMute = new Harmony("settingscheck.log");
+    object rlo1Table;
+    logMute.Patch(patch.GetType("HARTModPack.Log", true)!.GetMethod("Info", Any)!, prefix: new HarmonyMethod(typeof(CaptionProbes), nameof(CaptionProbes.Skip)));
+    try { rlo1Table = rlo1Wanted.Invoke(null, new[] { fullLive })!; }
+    finally { logMute.UnpatchAll(logMute.Id); }
+    object On1(string method) => profile.GetMethod(method)!.Invoke(null, method == "Restore" ? new[] { fullLive, store, log } : new[] { rlo1Table, fullLive, store, log })!;
+    int wantedCount = ((ICollection)rlo1Table).Count;
+    values["m:RealLifeOverhaul:offence_horn"] = 1;
+    var beforeRlo1 = new Dictionary<string, object>(values);
+    On1("Apply");
+    Check((int)F(On1("Compare"), "Same") == wantedCount && (int)values["m:RealLifeOverhaul:offence_horn"] == 0 && !values.ContainsKey("m:3830000000:factory_diplomas"),
+        "RLO 1.0: after apply all " + wantedCount + " values match, without factory_diplomas");
+    Check((int)F(On1("Restore"), "Kept") == 0 && Same(beforeRlo1, values), "RLO 1.0: put back restores the store, the offence toggles included");
     Check(!onRlo1.Any(l => l.Contains("living_population") || l.Contains("ui_interface") || l.Contains("start_debt")), "RLO 1.0's new options are not written");
 }
 var drPage = entries["Dynamic Rivals"]!;
@@ -181,13 +228,38 @@ try
         "caption unload removes only its own owner");
 }
 finally { CaptionCall("Stop"); foreignCaptionOwner.UnpatchAll(foreignCaptionOwner.Id); }
-Console.WriteLine($"ALL {checks} SETTINGS CHECKS PASSED (offline; RLO's live options page, the in-game button, PlayerPrefs and the custom game screen remain unverified)");
+Console.WriteLine($"ALL {checks} SETTINGS CHECKS PASSED (offline; RLO's live options page, the in-game buttons, PlayerPrefs and the custom game screen remain unverified)");
 return 0;
 
+
+// The pack's interfaces exist only in the loaded DLL, so they are implemented by proxy.
+public class MemoryStore : DispatchProxy
+{
+    public readonly Dictionary<string, object> Values = new();
+    protected override object Invoke(MethodInfo method, object[] args)
+    {
+        switch (method.Name)
+        {
+            case "Has": return Values.ContainsKey((string)args[0]);
+            case "GetInt": return (int)Values[(string)args[0]];
+            case "GetString": return Values.TryGetValue((string)args[0], out var text) ? text : "";
+            case "SetInt": case "SetString": Values[(string)args[0]] = args[1]; return null;
+            case "Delete": Values.Remove((string)args[0]); return null;
+            case "Save": return null;
+            default: throw new NotSupportedException(method.Name);
+        }
+    }
+}
+
+public class PrintLog : DispatchProxy
+{
+    protected override object Invoke(MethodInfo method, object[] args) { if (method.Name == "Error") Console.WriteLine("  " + method.Name + " " + args[0]); return null; }
+}
 
 static class CaptionProbes
 {
     internal static readonly List<string> Warnings = new List<string>();
     public static bool CaptureWarning(string message) { Warnings.Add(message); return false; }
+    public static bool Skip() { return false; }
     public static void Noop() { }
 }
