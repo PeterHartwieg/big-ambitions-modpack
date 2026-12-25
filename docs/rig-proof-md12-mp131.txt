@@ -1,0 +1,2 @@
+Rig follow-up proof for HART. Mod Pack 1.3.1 (release commit 9c653042)
+In-game rig proof: recorded by the harness rig_test report of run md12-mp131.
