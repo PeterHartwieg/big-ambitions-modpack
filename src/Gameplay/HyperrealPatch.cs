@@ -10,6 +10,9 @@ namespace HardModePatch
 {
     public sealed class HyperrealPatch : ITargetPatch
     {
+        // The reviewed EnhancementVolume bodies of each build in Targets.Hyperreal.VerifiedHashes, in that order: 1.1.2, 1.1.4.
+        static readonly string[] ApplyBodies = { "b3c3d17b93a11bc1", "7f32915fb324aeb0" };
+        static readonly string[] EnsureBodies = { "095bef24db378bf1", "aa702c53dccc8d9f" };
         static readonly MapReturn mapReturn = new MapReturn();
         static FieldInfo mapOpen, mapEngaged, mapBlend, indoors, exposure, exposureMode, modeValue, resetHistory;
         static MethodInfo getHdCamera;
@@ -41,7 +44,7 @@ namespace HardModePatch
                 && exposure != null && exposure.FieldType.FullName == "UnityEngine.Rendering.HighDefinition.Exposure"
                 && modeValue != null && modeValue.FieldType.FullName == "UnityEngine.Rendering.HighDefinition.ExposureMode"
                 && resetHistory != null && getHdCamera != null && getHdCamera.ReturnType == hdCamera;
-            bool reviewed = BinaryCompatibility.Reviewed(target, Targets.Hyperreal.VerifiedHashes[0])
+            bool reviewed = ReviewedBuild(target) >= 0
                 && BinaryCompatibility.Reviewed(typeof(HelpSystem).Assembly, BinaryCompatibility.GameHash)
                 && BinaryCompatibility.Reviewed(typeof(UnityEngine.Object).Assembly, BinaryCompatibility.UnityCoreHash)
                 && hdCamera != null && BinaryCompatibility.Reviewed(hdCamera.Assembly, BinaryCompatibility.HdrpHash);
@@ -56,10 +59,11 @@ namespace HardModePatch
 
         public IList<ContractCheck> Contracts(Assembly target, IList<MethodBase> hooks)
         {
+            int build = Math.Max(0, ReviewedBuild(target));
             return new[] {
-                new ContractCheck(hooks[0], new Contract("Hyperreal EnhancementVolume.Apply", "b3c3d17b93a11bc1")),
+                new ContractCheck(hooks[0], new Contract("Hyperreal EnhancementVolume.Apply", ApplyBodies[build])),
                 new ContractCheck(hooks[1], new Contract("Hyperreal MapMode.Reset", "4ce85b86cc606688")),
-                new ContractCheck(hooks[2], new Contract("Hyperreal EnhancementVolume.Ensure", "095bef24db378bf1")),
+                new ContractCheck(hooks[2], new Contract("Hyperreal EnhancementVolume.Ensure", EnsureBodies[build])),
                 new ContractCheck(hooks[3], new Contract("HDRP HDCamera.GetOrCreate", "a13081bd19bedb27")),
                 new ContractCheck(hooks[4], new Contract("GlobalEvents.Init", "e8e1603ce5118fed")) };
         }
@@ -85,6 +89,11 @@ namespace HardModePatch
             GlobalEvents.onCityMapClosed -= CameraReturned;
             ResetMapReturn();
             mapReturnFailed = false;
+        }
+
+        static int ReviewedBuild(Assembly target)
+        {
+            return Array.FindIndex(Targets.Hyperreal.VerifiedHashes, hash => BinaryCompatibility.Reviewed(target, hash));
         }
 
         static FieldInfo CheckedField(Type type, string name, Type expected)

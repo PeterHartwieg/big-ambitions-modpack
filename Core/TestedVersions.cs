@@ -17,8 +17,10 @@ namespace HARTModPack.Core
             // Historical 0.45.0/0.49.0 retained; 0.50.0 reviewed offline on 23 October 2026, 1.0.5 on 13 November 2026 as the exemplar of the 1.0.x line.
             { "RealLifeOverhaul", new[] { "0.45.0", "0.49.0", "0.50.0", "1.0.5", "1.0.*" } },
             { "HARTRivalBalance", new[] { "0.2.0" } },
-            { "CityPerformance", new[] { "0.5.0" } },
-            { "CampaignObjectives", new[] { "1.2.0", "1.2.1" } },
+            { "CityPerformance", new[] { "0.5.0", "0.8.0" } },
+            // Exposes a version since 0.10.14; earlier builds reported 0.0.0.0.
+            { "FoodTrucks", new[] { "0.10.14" } },
+            { "CampaignObjectives", new[] { "1.2.0", "1.2.1", "1.3.0" } },
             // Optional: 1.1.0 is the Workshop build, 1.1.1 the local build, both seen 22 October 2026.
             { "HARTFreeCamera", new[] { "1.1.0", "1.1.1" } },
         };

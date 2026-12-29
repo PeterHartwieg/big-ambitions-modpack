@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.2 (29 December 2026)
+
+- The Hyperreal map-return fix works with POLYMODS HYPERREAL 1.1.4 again. The pack had left it off since that update because the code hadn't been reviewed. Hyperreal 1.1.4 doesn't reset the exposure history itself, so the fix is still needed.
+- Tested versions updated to the current Workshop builds: City Performance 0.8.0, HART. Street Food 0.10.14 and Campaign Objectives 1.3.0 no longer show as untested.
+- Checked with Real Life Overhaul 1.0.56. Every Real Life Overhaul rule runs as it did on 1.0.5, and factory diplomas stay off.
+- Not yet tested in the game. Only offline checks have run so far; in-game testing follows.
+
 ## 1.3.1 (25 December 2026)
 
 - New button: **Put back my settings from before the series settings**. **Apply HART series settings** now records what each option held before it changes it, and this button puts those values back, including for mods that aren't loaded. An option you changed yourself afterwards is left alone. Main menu only; restart the game afterwards. It can't undo a press made with 1.3.0 or earlier, which kept no record.

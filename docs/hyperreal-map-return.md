@@ -4,6 +4,31 @@
 
 Current ownership, 22 October: HMP 0.4.2 retains the map-return workaround and its exact binary guards, with five remaining method contracts. Lamp discovery now belongs to City Performance. The 0.4.1 cache and 49-check results below are historical diagnosis evidence. Current regression coverage is `tools/CompatibilityCheck`; see [the paired handoff](performance-ownership.md).
 
+## Review of Hyperreal 1.1.4 (29 December 2026)
+
+**The patch target still exists in 1.1.4, Hyperreal has not fixed the cause itself, and the workaround now runs on 1.1.4.** From 28 December until HART. Mod Pack 1.3.2 it was off for players on 1.1.4, because the pack accepted only the 1.1.2 binary.
+
+Compared: `PolyModsHyperreal.dll` 1.1.2 (`7d1bd589947558e2`, the build reviewed below) and 1.1.4 (`4ed645516d8ed091`), both decompiled with the same tool. 1.1.3 was not available and stays refused.
+
+| Hook or member | 1.1.4 compared with 1.1.2 |
+| --- | --- |
+| `EnhancementVolume.Apply(bool, GameEnvironment, HRConfig, MapMode)` | Same signature. The body has two additions: a `KeepProfile()` call at the start and Gaussian fog denoising. The exposure part is unchanged: Fixed while `Blend` is above zero, then AutomaticHistogram. Fingerprint `b3c3d17b93a11bc1` became `7f32915fb324aeb0`. |
+| `EnhancementVolume.Ensure(Camera, HDAdditionalCameraData)` | Same signature. The body has one addition: it also assigns its profile to `Volume.profile`. Fingerprint `095bef24db378bf1` became `aa702c53dccc8d9f`. |
+| `MapMode` (`Open`, `Engaged`, `Blend`, `Reset`) | Unchanged. `Reset` keeps fingerprint `4ce85b86cc606688`. |
+| `GameEnvironment.Indoors`, `EnhancementVolume._exposure` | Unchanged. |
+
+**Did 1.1.4 fix the dark evening?** Not the cause this workaround targets. No Hyperreal code sets `resetPostProcessingHistory` or resets exposure history another way, and the switch from Fixed to AutomaticHistogram is the same. `KeepProfile()` is a different repair: when another mod replaces the enhancement volume's profile, Hyperreal puts its own back. That removes one other way the exposure settings could be lost. It keeps the same `_exposure` component, which is the one the workaround reads, so the two don't conflict.
+
+The other 1.1.4 changes don't touch the workaround: a street light on/off option, a slower lamp scan (every 30 seconds) and settings that stay in step with the Mods page.
+
+`HyperrealPatch` now accepts both binaries and holds the reviewed `Apply` and `Ensure` fingerprints of each. Any other build is still refused.
+
+**Offline checks.** Before the change, HookCheck reported 4 of 5 hooks and CompatibilityCheck failed on 1.1.4. After it, HookCheck finds 5 of 5 hooks with every fingerprint matching, and all 30 compatibility checks pass, on 1.1.4 and on 1.1.2. These checks replace the engine work with stubs, so they can't show whether the picture recovers.
+
+**In-game check, pending.** The workaround also needs the reviewed Windows `BigAmbitions.dll` (`9427561b81aaab2a`). It stays off on the Mac game (`a06699c98b9a2277`) and on rig copies with a changed `BigAmbitions.dll`, so test it on the stock Windows game. Follow the playtest steps at the end of this page. With 1.3.1, `Player.log` shows `Hyperreal: unreviewed or unreadable game/mod/HDRP binary; map-return workaround inactive.` With 1.3.2 it shows `Hyperreal map return: exposure-history workaround active.` and one reset line per outdoor map return.
+
+## Original diagnosis
+
 The most plausible explanation is Hyperreal's return from Fixed exposure to AutomaticHistogram without invalidating HDRP exposure history. **Confidence: moderate; this is a diagnosis to test, not a proven root cause.** The log does not mark the black screen or record GPU exposure/history at the time. Two independent code reviews found no stronger deterministic fault.
 
 HMP 0.4.1's light-discovery patch is **ruled out for the proposed map-disable/stale-list mechanism**. This is a strong code conclusion, not an in-game HMP-off comparison. Its optimization is unchanged by this fix.

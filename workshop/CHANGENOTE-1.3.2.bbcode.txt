@@ -1,0 +1,8 @@
+[b]HART. Mod Pack 1.3.2[/b]
+
+[list]
+[*]The Hyperreal map-return fix works with POLYMODS HYPERREAL 1.1.4 again. This was a known issue in 1.3.1.
+[*]The pack now recognises the current versions of City Performance (0.8.0), HART. Street Food (0.10.14) and Campaign Objectives (1.3.0). They no longer show as untested.
+[*]Checked with Real Life Overhaul 1.0.56. The pack needed no changes for it.
+[*]These changes haven't been tested in-game yet. In-game testing follows.
+[/list]

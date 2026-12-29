@@ -86,4 +86,12 @@ public class MergeTests
             Assert.Equal(TestedVersions.For(name), member.GetProperty("testedVersions").EnumerateArray().Select(x => x.GetString()));
         }
     }
+
+    [Fact]
+    public void HyperrealAcceptsOnlyItsTwoReviewedBuilds()
+    {
+        // 1.1.2 and 1.1.4. HyperrealPatch.ApplyBodies and EnsureBodies list one reviewed body per entry, in this order.
+        Assert.Equal(new[] { "7d1bd589947558e2", "4ed645516d8ed091" }, HardModePatch.Core.Targets.Hyperreal.VerifiedHashes);
+        Assert.False(HardModePatch.Core.TargetGate.Reviewed("4ed645516d8ed092", HardModePatch.Core.Targets.Hyperreal.VerifiedHashes));
+    }
 }
