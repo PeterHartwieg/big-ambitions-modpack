@@ -13,6 +13,7 @@ Supports reviewed RLO 0.50.0 and any RLO 1.0.x release, with 1.0.5 as the review
 | 0.50.0 | `f339319c9ec1ad65d4b3fa028d673f48e83fd075dff18606f91a662fbae54f5d` | v0.50.0 (commit `850e278`) | 23 October 2026, every integrated RLO feature, BizMan and night crickets |
 | 0.50.0 companion build | `1f7647f2e188a43e43bc3411d2945a04eb68b70f5796e913dd9ae6807b0eba5c` | source commit `952ac71` | 23 October 2026, every integrated RLO feature, BizMan and night crickets (see the companion review below); accepted from HART. Mod Pack 1.1.1 |
 | 1.0.5 | `0c4b4aea5c339f9131f46d3a72b54657dd79bb0a8f086069243c34e7f6286ae7` | v1.0.5 (commit `a9f51ac`) | 13 November 2026, offline only: running costs, offices need internet, owner job pay, the hotel rule, BizMan reasons and night crickets. Factory diplomas stay off (see the review of 1.0.5). The reviewed exemplar of the 1.0.x line |
+| 1.0.56 | `bef5755b519b1037fe2b1f49b9dd08e4c079b9dfd86cb964c8118eb7074b10ec` | v1.0.56 | 29 December 2026, offline check of the Workshop build. Accepted by version, not by hash (see the check of 1.0.56) |
 | Any other 1.0.x | accepted by version, any hash | | 13 November 2026 (Peter: "allow any RLO 1.0.X releases"). Accepted by assembly version 1.0.x, then each feature checks its own hooks (see below) |
 
 0.41.1 was reviewed for factory diplomas only and is no longer accepted: running costs were never checked against it.
@@ -22,6 +23,21 @@ The prefixes are in `Core/Gameplay/Targets.cs`. A new 0.x or 1.1+ build needs a 
 ### The 1.0.x line
 
 `Core/Gameplay/RloLine.cs` accepts an RLO whose assembly version is 1.0.x when its hash isn't one of the reviewed ones, except a binary that reports 1.0.5 itself: 1.0.5 is reviewed by hash, so a 1.0.5 with any other hash (such as the one-byte-appended copy `tools/check-all.sh` uses) is refused as before. An unreadable hash, 0.x builds that aren't allowlisted, and 1.1 or later are refused too. On an accepted 1.0.x hotfix each feature still checks itself and stays off alone when its hooks changed: running costs (hook shapes and the single `Needs` read), owner job pay (`OwnerFactor`), BizMan reasons (hook shapes), the night chirping mute (target, layer count and clip), the hotel rule (`TravelState.HasRoom`), the rent rule's living economy reads (all five on 1.0, see below) and factory diplomas (the course id occupancy check). The log says `a Real Life Overhaul 1.0.x release, accepted by version. Each feature checks its own hooks and stays off on its own if they changed.` RloGateCheck `--as-hotfix` copies the 1.0.5 release with its build number raised to 1.0.6 and checks this; `--as-hotfix OwnerFactor` also renames that one method and checks that only owner job pay goes off.
+
+## Check of 1.0.56 (29 December 2026)
+
+The current Workshop DLL, version 1.0.56, SHA-256 `bef5755b519b1037fe2b1f49b9dd08e4c079b9dfd86cb964c8118eb7074b10ec`. It is accepted through the 1.0.x line, so no hash was added and 1.0.5 stays the reviewed exemplar.
+
+`tools/RloAudit` compared it with the official 1.0.5 DLL: 706 of 730 entries unchanged, 22 changed, 2 removed, 53 added. Every method the pack patches on RLO 1.0.x is unchanged: `UtilitiesRules.AddDay`, `InternetRules.AddDay`, `UtilitiesDirector.NeedsNet`, `CareerCatalogue.OwnerFactor`, `TravelState.HasRoom` and `LeisureSound.Tick`. The changed and removed entries are:
+
+- Careers study rules, exam marks and the save line. RLO adds one field to the profile record. Course records keep their 25 fields, so the diploma hold still tells RLO's records from the pack's.
+- Leased internet lines in `InternetCatalogue`, `InternetRules` and `UtilitiesDirector.Day`. The office IT charge still lands once a day on the office's internet account.
+- `StudyRules.ChildCost` and `UtilitiesGame.Pay` each take one more argument. The pack calls neither.
+- `LeisureSound` stops its layers through a shared helper. The night chirping mute is unaffected.
+
+**One difference in amounts.** `UtilitiesDirector.Day` now adds a cold room's power to a warehouse's or factory's use before it calls `AddDay`. With **Economy Expansion running costs** on, the pack scales that whole figure by the hours open, as it does for the rest of the building. A cold room is therefore billed at its full rate on a closed day or at 12 open hours, at 75% with 8 open hours and at 175% with 24. This comes from reading the code. It breaks nothing, and 1.3.2 leaves it as it is.
+
+`tools/check-all.sh` passed with 1.0.56 as the target and a one-byte copy of 1.0.5 (`bcfcc56ddf18554a`) as the unreviewed RLO. A one-byte copy of 1.0.56 can't fill that second role: the 1.0.x line accepts it by version, as intended, and CompanionCheck then stops at `unreviewed RLO never enables running-cost hooks`.
 
 ## Review of 1.0.5 (13 November 2026)
 

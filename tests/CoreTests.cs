@@ -67,6 +67,19 @@ public class VersionTests
         Assert.Equal(VersionVerdict.NotExposed, TestedVersions.Check("Bakery", null));
     }
 
+    // What tools/VersionProbe read from the Workshop DLLs of 29 December 2026. The other ten members expose 0.0.0.0.
+    [Theory]
+    [InlineData("RealLifeOverhaul", "1.0.56+b86f649e0d363fcc725db0ba5512c950130e56cc", "1.0.56.0")]
+    [InlineData("HARTRivalBalance", "", "0.2.0.0")]
+    [InlineData("CityPerformance", "0.8.0", "0.8.0.0")]
+    [InlineData("FoodTrucks", "0.10.14", "0.10.14.0")]
+    [InlineData("CampaignObjectives", "1.3.0", "1.3.0.0")]
+    [InlineData("HARTFreeCamera", "", "1.1.1.0")]
+    public void Current_Workshop_builds_count_as_tested(string name, string info, string assembly)
+    {
+        Assert.Equal(VersionVerdict.Tested, TestedVersions.Check(name, TestedVersions.Exposed(info, new Version(assembly))));
+    }
+
     [Fact]
     public void Tested_table_is_pinned_for_this_release()
     {
@@ -75,9 +88,12 @@ public class VersionTests
         Assert.Equal(VersionVerdict.Untested, TestedVersions.Check("RealLifeOverhaul", "1.1.0"));
         Assert.Equal(VersionVerdict.Untested, TestedVersions.Check("RealLifeOverhaul", "1.00.1"));
         Assert.Empty(TestedVersions.For("HardModePatch"));
-        Assert.Equal(new[] { "0.5.0" }, TestedVersions.For("CityPerformance"));
+        Assert.Equal(new[] { "0.5.0", "0.8.0" }, TestedVersions.For("CityPerformance"));
+        Assert.Equal(new[] { "0.10.14" }, TestedVersions.For("FoodTrucks"));
         Assert.Equal(new[] { "0.2.0" }, TestedVersions.For("HARTRivalBalance"));
-        Assert.Equal(new[] { "1.2.0", "1.2.1" }, TestedVersions.For("CampaignObjectives"));
+        Assert.Equal(new[] { "1.2.0", "1.2.1", "1.3.0" }, TestedVersions.For("CampaignObjectives"));
+        Assert.Equal(new[] { "1.1.0", "1.1.1" }, TestedVersions.For("HARTFreeCamera"));
+        Assert.Equal(VersionVerdict.Tested, TestedVersions.Check("RealLifeOverhaul", "1.0.56"));
         Assert.Equal(VersionVerdict.Tested, TestedVersions.Check("RealLifeOverhaul", "0.49.0"));
         Assert.Equal(VersionVerdict.Untested, TestedVersions.Check("RealLifeOverhaul", "0.51.0"));
         // A member with no table entry that starts exposing a version is reported, so the table gets updated.

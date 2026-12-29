@@ -4,10 +4,11 @@
 #   The target folder holds the reviewed RealLifeOverhaul.dll and whichever of Bakery, PolyModsHyperreal, InternetCafe,
 #   MeaningfulAmbience, HardcoreAmbitions, VendingMachines and EmpireBank are available (HookCheck skips the rest).
 #   The unreviewed RLO is a reviewed release with one byte appended: same shapes, unknown hash.
+#   Use a release that is reviewed by hash, such as 1.0.5: a one-byte copy of any other 1.0.x is accepted by version.
 #   RloGateCheck --as-hotfix copies the reviewed 1.0.x release with its build number raised, as an unreviewed hotfix.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-[ $# -eq 4 ] || { sed -n 3,7p "$0" >&2; exit 2; }
+[ $# -eq 4 ] || { sed -n 3,8p "$0" >&2; exit 2; }
 TARGETS="$1"; UNREVIEWED="$2"; DR="$3"; RB="$4"
 G="${BA_GAME_DLLS:-$REPO/../big-ambitions-hard-mode-patch/build/game-dlls}"; D="$REPO/build/HARTModPack/HARTModPack.dll"; R="$TARGETS/RealLifeOverhaul.dll"
 export BA_GAME_DLLS="$G"

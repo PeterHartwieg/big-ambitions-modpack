@@ -16,6 +16,7 @@ adapters = {'src/HappinessRebalance.cs'}
 # Explicit 1.1.0 follow-up deltas; preserve the rest of each imported implementation byte for byte.
 reviewed_updates = {
     'Core/Targets.cs': [('"2f360a365cf7915f", "4f82b4f88f919178"', '"2f360a365cf7915f", "4f82b4f88f919178", "f339319c9ec1ad65", "1f7647f2e188a43e", "0c4b4aea5c339f91"'),
+        ('"PolyModsHyperreal", "7d1bd589947558e2"', '"PolyModsHyperreal", "7d1bd589947558e2", "4ed645516d8ed091"'),
         ('        Refused\n    }', '        Refused,\n        OffOnRlo1\n    }')],
     # RLO 1.0 uses the diploma ids for its own courses and adds a by-phone closure key (docs/rlo-compatibility.md, review of 1.0.5).
     'Core/FactoryDiplomas.cs': [('        public static bool GateReady(',
@@ -41,6 +42,23 @@ reviewed_updates = {
         ('owner job pay and the hotel rule can run.', 'owner job pay, utility closure reasons, night chirping mute and the hotel rule can run.'),
         ('+ " and the hotel', '+ ", utility closure reasons, night chirping mute and the hotel'),
         ('|| Rules.OwnerJobFullPay.Enabled || Rules.HappinessRebalance.Enabled;', '|| Rules.OwnerJobFullPay.Enabled || Rules.HappinessRebalance.Enabled || Rules.MuteRloNightChirping.Enabled;')],
+    # Hyperreal 1.1.4 (docs/hyperreal-map-return.md, review of 1.1.4): a second reviewed build with its own Apply and Ensure bodies.
+    'src/HyperrealPatch.cs': [
+        ('        static readonly MapReturn mapReturn',
+         '        // The reviewed EnhancementVolume bodies of each build in Targets.Hyperreal.VerifiedHashes, in that order: 1.1.2, 1.1.4.\n'
+         '        static readonly string[] ApplyBodies = { "b3c3d17b93a11bc1", "7f32915fb324aeb0" };\n'
+         '        static readonly string[] EnsureBodies = { "095bef24db378bf1", "aa702c53dccc8d9f" };\n'
+         '        static readonly MapReturn mapReturn'),
+        ('BinaryCompatibility.Reviewed(target, Targets.Hyperreal.VerifiedHashes[0])', 'ReviewedBuild(target) >= 0'),
+        ('            return new[] {\n                new ContractCheck(hooks[0]',
+         '            int build = Math.Max(0, ReviewedBuild(target));\n            return new[] {\n                new ContractCheck(hooks[0]'),
+        ('"Hyperreal EnhancementVolume.Apply", "b3c3d17b93a11bc1"', '"Hyperreal EnhancementVolume.Apply", ApplyBodies[build]'),
+        ('"Hyperreal EnhancementVolume.Ensure", "095bef24db378bf1"', '"Hyperreal EnhancementVolume.Ensure", EnsureBodies[build]'),
+        ('        static FieldInfo CheckedField(',
+         '        static int ReviewedBuild(Assembly target)\n        {\n'
+         '            return Array.FindIndex(Targets.Hyperreal.VerifiedHashes, hash => BinaryCompatibility.Reviewed(target, hash));\n'
+         '        }\n\n'
+         '        static FieldInfo CheckedField(')],
     'src/UtilityClosureReasonPatch.cs': [
         ('if (!TargetGate.Reviewed(Patcher.HashOf(a), new[] { "4f82b4f88f919178" }))', 'if (!RloLine.Accepts(Patcher.HashOf(a), new[] { "4f82b4f88f919178", "f339319c9ec1ad65", "1f7647f2e188a43e", "0c4b4aea5c339f91" }, a.GetName().Version))'),
         ('reviewed for RLO 0.49.0 only', 'reviewed for RLO 0.49.0, 0.50.0 and 1.0.x')],
@@ -161,7 +179,7 @@ if 'packRelease' in series:
     print('PASS series roster agrees with the merge snapshot')
 else:
     print('SKIP series roster: ' + ('no packRelease snapshot in ' if series else 'not found: ') + str(series_path))
-assert manifest['version'] == '1.3.1'
+assert manifest['version'] == '1.3.2'
 assert len([m for m in manifest['members'] if m['required']]) == 13
 assert len([m for m in manifest['members'] if not m['required']]) == 3
 assert not any(m['assembly'] == 'HardModePatch' for m in manifest['members'])
@@ -191,8 +209,8 @@ for tag in ('h2', 'list', 'b', 'url'):
     assert len(re.findall(r'\[' + tag + r'(?:=[^\]]*)?\]', text)) == text.count(f'[/{tag}]'), tag
 print('PASS merged Workshop BBCode sections, 13-member list, published IDs, RLO 0.50.0, night mute and final PayPal link')
 
-archive = root / 'build/HARTModPack-1.3.1.zip'
-expected_hash = (root / 'build/HARTModPack-1.3.1.zip.sha256').read_text().split()[0]
+archive = root / 'build/HARTModPack-1.3.2.zip'
+expected_hash = (root / 'build/HARTModPack-1.3.2.zip.sha256').read_text().split()[0]
 assert hashlib.sha256(archive.read_bytes()).hexdigest() == expected_hash
 file_hashes = dict(line.split('  ', 1)[::-1] for line in (root / 'build/HARTModPack.sha256').read_text().splitlines())
 with zipfile.ZipFile(archive) as z:
